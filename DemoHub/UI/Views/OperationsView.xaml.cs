@@ -96,7 +96,7 @@ public partial class OperationsView : UserControl
         BtnRun.Content = "▶ " + (isEn ? "Run Local Analysis" : "Lancer l'analyse locale");
         LblGuidanceTitle.Text = _localizer.Get("Operations_GuidanceTitle");
         LblLatencyHeader.Text = isEn ? "CHRONO / DURATION" : "CHRONO / DURÉE";
-        if (LblTokensHeader != null) LblTokensHeader.Text = isEn ? "TOKENS PRODUCED" : "JETONS GÉNÉRÉS";
+        if (LblTokensHeader != null) LblTokensHeader.Text = isEn ? "TOKENS PRODUCED" : "TOKENS GÉNÉRÉS";
         if (TxtStep1 != null) TxtStep1.Text = isEn ? "1. Telemetry Ingestion" : "1. Ingestion Télémétrie";
         if (TxtStep2 != null) TxtStep2.Text = isEn ? "2. Silicon Prefill" : "2. Prefill Silicium";
         if (TxtStep3 != null) TxtStep3.Text = isEn ? "3. Diagnostic & Procedure" : "3. Diagnostic & Procédure";
@@ -291,7 +291,7 @@ public partial class OperationsView : UserControl
                             TxtOutput.Text = string.Empty;
                             SetPipelineStep(3, isEn
                                 ? $"✍️ Live maintenance guidance streaming (First token at {_firstTokenTimeSeconds:F2}s)..."
-                                : $"✍️ Rédaction des consignes en temps réel (1er jeton à {_firstTokenTimeSeconds:F2}s)...");
+                                : $"✍️ Rédaction des consignes en temps réel (1er token à {_firstTokenTimeSeconds:F2}s)...");
                         }
 
                         _tokenCount += Math.Max(1, chunk.Length / 4);
@@ -306,25 +306,25 @@ public partial class OperationsView : UserControl
                         {
                             LblLiveStatus.Text = isEn
                                 ? $"✍️ [4/4 Electrical Safety NF C 18-510] • {_tokenCount} tokens ({currentTps:F1} tok/s)"
-                                : $"✍️ [4/4 Sécurité Électrique NF C 18-510] • {_tokenCount} jetons ({currentTps:F1} tok/s)";
+                                : $"✍️ [4/4 Sécurité Électrique NF C 18-510] • {_tokenCount} tokens ({currentTps:F1} tok/s)";
                         }
                         else if (fullText.Contains("Graisse") || fullText.Contains("10816") || fullText.Contains("Palier") || fullText.Contains("Lubrification") || fullText.Contains("Vibration"))
                         {
                             LblLiveStatus.Text = isEn
                                 ? $"✍️ [3/4 ISO 10816 Vibration & SKF Grease] • {_tokenCount} tokens ({currentTps:F1} tok/s)"
-                                : $"✍️ [3/4 Vibrations ISO 10816 & Graisse SKF] • {_tokenCount} jetons ({currentTps:F1} tok/s)";
+                                : $"✍️ [3/4 Vibrations ISO 10816 & Graisse SKF] • {_tokenCount} tokens ({currentTps:F1} tok/s)";
                         }
                         else if (fullText.Contains("Courroie") || fullText.Contains("Tension") || fullText.Contains("Belt") || fullText.Contains("Poulie"))
                         {
                             LblLiveStatus.Text = isEn
                                 ? $"✍️ [2/4 Drive Belt Tension & Procedure] • {_tokenCount} tokens ({currentTps:F1} tok/s)"
-                                : $"✍️ [2/4 Procédure Courroie & Tension] • {_tokenCount} jetons ({currentTps:F1} tok/s)";
+                                : $"✍️ [2/4 Procédure Courroie & Tension] • {_tokenCount} tokens ({currentTps:F1} tok/s)";
                         }
                         else if (fullText.Contains("Cause") || fullText.Contains("Racine") || fullText.Contains("Diagnostic") || fullText.Contains("Débit") || fullText.Contains("Root"))
                         {
                             LblLiveStatus.Text = isEn
                                 ? $"✍️ [1/4 Root Cause & Airflow Deficit] • {_tokenCount} tokens ({currentTps:F1} tok/s)"
-                                : $"✍️ [1/4 Cause Racine & Déficit Débit] • {_tokenCount} jetons ({currentTps:F1} tok/s)";
+                                : $"✍️ [1/4 Cause Racine & Déficit Débit] • {_tokenCount} tokens ({currentTps:F1} tok/s)";
                         }
                     });
                 },
@@ -344,7 +344,7 @@ public partial class OperationsView : UserControl
 
                 SetPipelineStep(4, isEn
                     ? $"✅ Maintenance guidance completed ({result.CompletionTokens} tokens in {result.LatencyMilliseconds / 1000.0:F1}s) • 100% on-device 🛡️"
-                    : $"✅ Diagnostic maintenance terminé ({result.CompletionTokens} jetons en {result.LatencyMilliseconds / 1000.0:F1}s) • 100% hors-ligne 🛡️");
+                    : $"✅ Diagnostic maintenance terminé ({result.CompletionTokens} tokens en {result.LatencyMilliseconds / 1000.0:F1}s) • 100% hors-ligne 🛡️");
             });
 
             _ = EnterpriseTelemetryService.Instance.RecordInferenceAsync(

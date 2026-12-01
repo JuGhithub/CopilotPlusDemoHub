@@ -1,4 +1,4 @@
-# 🚀 Copilot+ PC Demo Hub — Suite d'Évaluation & Démonstration Multi-Silicium
+﻿# 🚀 Copilot+ PC Demo Hub — Suite d'Évaluation & Démonstration Multi-Silicium
 
 🌐 **Langue / Language** : **[ 🇫🇷 Français (Actif) ](README.fr.md)** | **[ 🇬🇧 English Version ](README.md)**  
 📖 **Guides d'installation** : **[ 🇫🇷 Guide d'Installation (FR) ](GUIDE_INSTALLATION.md)** | **[ 🇬🇧 Installation Guide (EN) ](INSTALLATION_GUIDE.md)**
@@ -79,9 +79,9 @@ flowchart TD
 Ces trois parcours utilisateur de bout en bout sont vérifiés, mesurés et exécutés sans raccourcis simulés :
 
 ### 1. 🏢 Assistant Documentaire Technique & Métier (SLM Local Phi-4)
-- **Moteur d'inférence local** : Propulsé par `Phi-4-mini-instruct` via **Microsoft Foundry Local** CLI ou OpenVINO IR / DirectML. Zéro jeton ou donnée transmis hors du poste.
+- **Moteur d'inférence local** : Propulsé par `Phi-4-mini-instruct` via **Microsoft Foundry Local** CLI ou OpenVINO IR / DirectML. Zéro token ou donnée transmis hors du poste.
 - **Pipeline de raisonnement en 4 étapes** : Chaîne de pensée dynamique (`1. Analyse de contexte`, `2. Contrôle réglementaire & risques`, `3. Synthèse opérationnelle`, `4. Recommandations actionnables`).
-- **Télémétrie matérielle en temps réel** : Vitesse de génération réelle (`tok/s`), comptage des jetons et mémoire allouée.
+- **Télémétrie matérielle en temps réel** : Vitesse de génération réelle (`tok/s`), comptage des tokens et mémoire allouée.
 - **4 Domaines Métier Réels** : Analyse de risque de crédit, Maintenance prédictive CVC, Ingénierie électromécanique, et Expertise de sinistres automobiles.
 - **Streaming asynchrone résilient** : Lecture asynchrone non-bloquante avec détection et signalement explicite des réponses partielles ou interrompues.
 
@@ -121,14 +121,14 @@ flowchart LR
 
 ### Installation Rapide :
 ```powershell
-# Installation automatisée (configure le .venv et sélectionne le lock file de l'architecture)
+# Installation automatisée (configure le .venv, MXC, les modèles et compile DemoHub)
 .\Installer_Prerequis.ps1
 
 # Lancer la démonstration avec accélération matérielle
 .\Lancer_DemoHub.ps1
 ```
 
-Pour les commutateurs modulaires (`-CheckOnly`, `-DownloadModels`, `-BuildApplication`) ou les builds Qualcomm Snapdragon X (ARM64), consultez le [Guide d'Installation](GUIDE_INSTALLATION.md).
+Pour les commutateurs modulaires (`-CheckOnly`, `-InstallRuntime`, `-InstallMxc`, `-DownloadModels`, `-BuildApplication`) ou les builds Qualcomm Snapdragon X (ARM64), consultez le [Guide d'Installation](GUIDE_INSTALLATION.md).
 
 ---
 
@@ -166,3 +166,4 @@ Pour les commutateurs modulaires (`-CheckOnly`, `-DownloadModels`, `-BuildApplic
 ## 🔒 Confidentialité & Déclaration de Gouvernance
 
 Toutes les inférences neuronales sont conçues pour s'exécuter localement sur la machine hôte après l'installation initiale des packages et modèles. Aucune donnée utilisateur ou confidentielle n'est transmise à une infrastructure cloud tierce. Les résultats algorithmiques (aide à la décision, transcription automatique, caviardage assisté) constituent des outils d'aide nécessitant une validation humaine qualifiée.
+

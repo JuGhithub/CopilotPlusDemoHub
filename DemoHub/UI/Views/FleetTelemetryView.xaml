@@ -83,13 +83,18 @@
                             <Border Background="#0F291E" BorderBrush="#1B4D36" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,8,6">
                                 <TextBlock x:Name="TxtHardwareNpu" Text="⚡ NPU 48 TOPS Actif" FontSize="11" Foreground="{StaticResource NpuGreenBrush}" FontWeight="Bold" />
                             </Border>
+                            <Border x:Name="BadgeMxcStatus" Background="#1E1B4B" BorderBrush="#4338CA" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,8,6" ToolTip="Microsoft Execution Containers (MXC) - Backend d'isolation OS">
+                                <TextBlock x:Name="TxtHardwareMxc" Text="🛡️ MXC Sandbox : Initialisation..." FontSize="11" Foreground="#C7D2FE" FontWeight="SemiBold" />
+                            </Border>
                         </WrapPanel>
                     </Grid>
                 </Border>
 
-                <!-- 2. 4 Executive KPI Cards -->
+                <!-- 2. 5 Executive KPI Cards -->
                 <Grid Grid.Row="1" Margin="0,0,0,16">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" />
@@ -134,6 +139,15 @@
                             <TextBlock x:Name="TxtKpiTotalSub" Text="100% stocké en base SQLite locale" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" />
                         </StackPanel>
                     </Border>
+
+                    <!-- KPI 5: Isolation MXC -->
+                    <Border Grid.Column="8" Background="#131B2E" BorderBrush="#4338CA" BorderThickness="1" CornerRadius="8" Padding="14,12">
+                        <StackPanel>
+                            <TextBlock x:Name="LblKpiMxcTitle" Text="ISOLATION MXC" FontSize="11" FontWeight="Bold" Foreground="#A5B4FC" />
+                            <TextBlock x:Name="TxtKpiMxcVal" Text="0" FontSize="22" FontWeight="Black" Foreground="#C7D2FE" Margin="0,4,0,2" />
+                            <TextBlock x:Name="TxtKpiMxcSub" Text="Backend MXC prêt (aucune exécution)" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
                 </Grid>
 
                 <!-- 3. Filter Bar & Action CTAs -->
@@ -175,6 +189,9 @@
 
                             <!-- Filter Anomalies Only -->
                             <CheckBox x:Name="ChkAnomaliesOnly" Content="⚠️ Alertes &amp; Dérives uniquement" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,18,6" Checked="Filter_Changed" Unchecked="Filter_Changed" />
+
+                            <!-- Filter MXC Isolated Only -->
+                            <CheckBox x:Name="ChkMxcOnly" Content="🛡️ MXC uniquement" FontSize="11" FontWeight="SemiBold" Foreground="#C7D2FE" VerticalAlignment="Center" Margin="0,0,18,6" Checked="Filter_Changed" Unchecked="Filter_Changed" ToolTip="Afficher uniquement les exécutions confinées via Microsoft Execution Containers (MXC)" />
                         </WrapPanel>
 
                         <!-- Row 1: Action Buttons (Always 100% visible regardless of screen resolution) -->
@@ -182,6 +199,7 @@
                             <Button x:Name="BtnExportCsv" Content="📥 Exporter Audit CSV" Style="{StaticResource ModernButtonStyle}" Background="#0284C7" Height="32" Padding="14,0" Margin="0,0,10,4" FontWeight="Bold" FontSize="11.5" Click="BtnExportCsv_Click" ToolTip="Exporter vers Excel, Power BI ou Splunk" />
                             <Button x:Name="BtnRefresh" Content="🔄 Actualiser" Style="{StaticResource ModernButtonStyle}" Background="#1E293B" Height="32" Padding="12,0" Margin="0,0,10,4" Click="BtnRefresh_Click" />
                             <Button x:Name="BtnSimulateSiem" Content="🌐 Simuler Sync SIEM" Style="{StaticResource ModernButtonStyle}" Background="#1A253A" Height="32" Padding="12,0" Margin="0,0,10,4" Click="BtnSimulateSiem_Click" ToolTip="Démontrer l'envoi vers un endpoint REST SIEM d'entreprise (Splunk / Azure Sentinel)" />
+                            <Button x:Name="BtnCheckMxcUpdate" Content="🛡️ Vérifier MXC" Style="{StaticResource ModernButtonStyle}" Background="#1E1B4B" BorderBrush="#4338CA" BorderThickness="1" Foreground="#C7D2FE" Height="32" Padding="12,0" Margin="0,0,10,4" Click="BtnCheckMxcUpdate_Click" ToolTip="Vérifier l'état de l'hôte MXC et si une nouvelle version existe sur GitHub (microsoft/mxc)" />
                             <Button x:Name="BtnClearLog" Content="🗑️ Vider" Style="{StaticResource ModernButtonStyle}" Background="#3F1E24" Foreground="{StaticResource DangerRedBrush}" Height="32" Padding="10,0" Margin="0,0,10,4" Click="BtnClearLog_Click" ToolTip="Effacer le journal d'audit local pour une nouvelle session de démonstration" />
                         </WrapPanel>
                     </Grid>
@@ -231,6 +249,17 @@
                                                 Background="{Binding StatusColor}">
                                             <TextBlock Text="{Binding AnomalyBadge}" FontWeight="Bold" FontSize="10"
                                                        Foreground="{Binding StatusForeground}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Isolation MXC" Width="135">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="10" Padding="7,2" Margin="4,2" HorizontalAlignment="Left"
+                                                Background="{Binding MxcBadgeColor}" ToolTip="{Binding MxcTooltip}">
+                                            <TextBlock Text="{Binding MxcBadge}" FontWeight="SemiBold" FontSize="10"
+                                                       Foreground="{Binding MxcBadgeForeground}" VerticalAlignment="Center" />
                                         </Border>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>

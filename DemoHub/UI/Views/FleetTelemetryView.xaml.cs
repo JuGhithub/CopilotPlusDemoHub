@@ -25,6 +25,7 @@ public partial class FleetTelemetryView : UserControl, IDisposable
         TxtHardwareHost.Text = $"🖥️ Host : {_telemetry.Hostname}";
         TxtHardwareCpu.Text = $"⚙️ {_telemetry.ProcessorName}";
         TxtHardwareNpu.Text = $"⚡ {_telemetry.NpuName}";
+        RefreshMxcStatusPill();
 
         _telemetry.OnRecordAdded += OnRecordAddedHandler;
 
@@ -71,16 +72,35 @@ public partial class FleetTelemetryView : UserControl, IDisposable
                     ? _localizer.Get("Fleet_SampleDataNotice")
                     : _localizer.Get("Fleet_KpiTotalSub");
 
+            bool isEn = _localizer?.CurrentLanguage == "en";
+            var mxcStatus = MxcSandboxService.Instance.GetHostStatus();
+            if (TxtKpiMxcVal != null)
+            {
+                TxtKpiMxcVal.Text = summary.MxcExecutionsCount.ToString();
+            }
+            if (TxtKpiMxcSub != null)
+            {
+                TxtKpiMxcSub.Text = summary.MxcExecutionsCount > 0
+                    ? (isEn
+                        ? $"SDK v{mxcStatus.SdkVersion} • {mxcStatus.PreferredBackend} active"
+                        : $"SDK v{mxcStatus.SdkVersion} • {mxcStatus.PreferredBackend} actif")
+                    : (isEn
+                        ? $"SDK v{mxcStatus.SdkVersion} ready ({(mxcStatus.IsSupported ? mxcStatus.PreferredBackend : "standby")})"
+                        : $"SDK v{mxcStatus.SdkVersion} prêt ({(mxcStatus.IsSupported ? mxcStatus.PreferredBackend : "en attente")})");
+            }
+
             // 2. Fetch Filtered Records
             string? demoFilter = (CmbFilterDemo?.SelectedItem as ComboBoxItem)?.Tag?.ToString();
             string? siliconFilter = (CmbFilterSilicon?.SelectedItem as ComboBoxItem)?.Tag?.ToString();
             bool anomaliesOnly = ChkAnomaliesOnly?.IsChecked == true;
+            bool mxcOnly = ChkMxcOnly?.IsChecked == true;
 
             var records = await _telemetry.GetRecentRecordsAsync(
                 limit: 200,
                 demoFilter: demoFilter,
                 siliconFilter: siliconFilter,
-                anomaliesOnly: anomaliesOnly
+                anomaliesOnly: anomaliesOnly,
+                mxcOnly: mxcOnly
             );
 
             GridAuditLog.ItemsSource = records;
@@ -93,8 +113,86 @@ public partial class FleetTelemetryView : UserControl, IDisposable
         RefreshData();
     }
 
+    private void RefreshMxcStatusPill(bool forceRefresh = false)
+    {
+        if (TxtHardwareMxc == null) return;
+        bool isEn = _localizer?.CurrentLanguage == "en";
+        var status = MxcSandboxService.Instance.GetHostStatus(forceRefresh);
+
+        if (status.IsSupported)
+        {
+            TxtHardwareMxc.Text = $"🛡️ MXC v{status.SdkVersion} • {status.PreferredBackend}";
+            if (BadgeMxcStatus != null)
+            {
+                BadgeMxcStatus.ToolTip = isEn
+                    ? $"Microsoft Execution Containers Ready\nSDK: v{status.SdkVersion} | Native: {status.NativeVersion}\nBackends: {string.Join(", ", status.AvailableBackends)}\nHost CLI tools: {(status.HostToolsInstalled ? status.HostToolsPath : "Not installed (SDK in-process active)")}"
+                    : $"Microsoft Execution Containers opérationnel\nSDK : v{status.SdkVersion} | Natif : {status.NativeVersion}\nBackends : {string.Join(", ", status.AvailableBackends)}\nOutils CLI hôte : {(status.HostToolsInstalled ? status.HostToolsPath : "Non installés (SDK in-process actif)")}";
+            }
+        }
+        else
+        {
+            TxtHardwareMxc.Text = isEn
+                ? $"🛡️ MXC v{status.SdkVersion} • Host Prep Needed"
+                : $"🛡️ MXC v{status.SdkVersion} • Préparation hôte requise";
+            if (BadgeMxcStatus != null)
+            {
+                BadgeMxcStatus.ToolTip = isEn
+                    ? $"Microsoft Execution Containers SDK v{status.SdkVersion} integrated.\nStatus: {status.SupportReason}"
+                    : $"SDK Microsoft Execution Containers v{status.SdkVersion} intégré.\nÉtat : {status.SupportReason}";
+            }
+        }
+    }
+
+    private async void BtnCheckMxcUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        bool isEn = _localizer?.CurrentLanguage == "en";
+        BtnCheckMxcUpdate.IsEnabled = false;
+        BtnCheckMxcUpdate.Content = isEn ? "⏳ Checking MXC..." : "⏳ Vérification MXC...";
+
+        try
+        {
+            RefreshMxcStatusPill(forceRefresh: true);
+            var status = MxcSandboxService.Instance.GetHostStatus();
+            var update = await MxcSandboxService.Instance.CheckForUpdatesAsync();
+
+            string backendsText = status.AvailableBackends.Count > 0
+                ? string.Join(", ", status.AvailableBackends)
+                : (isEn ? "None detected" : "Aucun détecté");
+
+            string details = isEn
+                ? $"Microsoft Execution Containers (MXC) Diagnostics\n\n" +
+                  $"• Installed .NET SDK: v{status.SdkVersion}\n" +
+                  $"• Native Runtime (mxc_ffi): {status.NativeVersion}\n" +
+                  $"• Policy Schema: {status.LatestSchemaVersion}\n" +
+                  $"• Host Support: {(status.IsSupported ? "Supported ✅" : "Not ready ⚠️")}\n" +
+                  $"• Backends: {backendsText}\n" +
+                  $"• Host Tools (wxc-exec): {(status.HostToolsInstalled ? status.HostToolsPath : "Not detected in .local_tools/mxc")}\n\n" +
+                  $"GitHub Update Check (microsoft/mxc):\n{update.Message}"
+                : $"Diagnostic Microsoft Execution Containers (MXC)\n\n" +
+                  $"• SDK .NET installé : v{status.SdkVersion}\n" +
+                  $"• Runtime natif (mxc_ffi) : {status.NativeVersion}\n" +
+                  $"• Schéma de politique : {status.LatestSchemaVersion}\n" +
+                  $"• Support hôte : {(status.IsSupported ? "Opérationnel ✅" : "Préparation requise ⚠️")}\n" +
+                  $"• Backends détectés : {backendsText}\n" +
+                  $"• Binaires CLI (wxc-exec) : {(status.HostToolsInstalled ? status.HostToolsPath : "Absents de .local_tools/mxc (SDK in-process actif)")}\n\n" +
+                  $"Vérification GitHub (microsoft/mxc) :\n{update.Message}";
+
+            MessageBox.Show(
+                details,
+                isEn ? "MXC Sandbox Status & Updates" : "État & Mises à jour MXC",
+                MessageBoxButton.OK,
+                update.Success && !update.IsUpToDate ? MessageBoxImage.Warning : MessageBoxImage.Information);
+        }
+        finally
+        {
+            BtnCheckMxcUpdate.IsEnabled = true;
+            BtnCheckMxcUpdate.Content = isEn ? "🛡️ Check MXC" : "🛡️ Vérifier MXC";
+        }
+    }
+
     private void BtnRefresh_Click(object sender, RoutedEventArgs e)
     {
+        RefreshMxcStatusPill(forceRefresh: true);
         RefreshData();
     }
 
@@ -181,6 +279,10 @@ public partial class FleetTelemetryView : UserControl, IDisposable
         ChkAnomaliesOnly.Content = _localizer.Get("Fleet_ChkAnomaliesOnly");
 
         bool isEn = _localizer.CurrentLanguage == "en";
+        if (LblKpiMxcTitle != null) LblKpiMxcTitle.Text = isEn ? "MXC ISOLATION" : "ISOLATION MXC";
+        if (ChkMxcOnly != null) ChkMxcOnly.Content = isEn ? "🛡️ MXC only" : "🛡️ MXC uniquement";
+        if (BtnCheckMxcUpdate != null) BtnCheckMxcUpdate.Content = isEn ? "🛡️ Check MXC" : "🛡️ Vérifier MXC";
+        RefreshMxcStatusPill();
         if (CmbFilterDemo != null && CmbFilterDemo.Items.Count >= 9)
         {
             ((ComboBoxItem)CmbFilterDemo.Items[0]).Content = isEn ? "All Demos" : "Toutes les démos";

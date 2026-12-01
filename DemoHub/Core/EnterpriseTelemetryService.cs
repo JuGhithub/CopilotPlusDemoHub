@@ -38,6 +38,36 @@ public class FleetTelemetryRecord
     public bool IsSample => MetadataJson.Contains("\"sample\":true", StringComparison.Ordinal);
     public string DisplayDemoName => IsSample ? $"{DemoName} · exemple" : DemoName;
 
+    /// <summary>Indique si cette exécution a été isolée via Microsoft Execution Containers (MXC).</summary>
+    public bool IsMxcIsolated => MetadataJson.Contains("\"mxc_used\":true", StringComparison.OrdinalIgnoreCase);
+    public string MxcBackend => ExtractJsonStringField(MetadataJson, "mxc_backend");
+    public string MxcVersion => ExtractJsonStringField(MetadataJson, "mxc_version");
+    public string MxcPolicy => ExtractJsonStringField(MetadataJson, "mxc_policy");
+    public string MxcBadge => IsMxcIsolated
+        ? (string.IsNullOrEmpty(MxcBackend) ? "🛡️ MXC" : $"🛡️ MXC · {MxcBackend}")
+        : "—";
+    public string MxcBadgeColor => IsMxcIsolated ? "#312E81" : "Transparent";
+    public string MxcBadgeForeground => IsMxcIsolated ? "#C7D2FE" : "#64748B";
+    public string MxcTooltip => IsMxcIsolated
+        ? $"Microsoft Execution Containers (MXC) v{(string.IsNullOrEmpty(MxcVersion) ? "?" : MxcVersion)} • Backend: {MxcBackend} • Policy: {MxcPolicy}"
+        : "Exécution standard (sans conteneur MXC)";
+
+    private static string ExtractJsonStringField(string json, string propertyName)
+    {
+        if (string.IsNullOrWhiteSpace(json) || !json.Contains(propertyName, StringComparison.OrdinalIgnoreCase))
+            return string.Empty;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty(propertyName, out var prop) && prop.ValueKind == JsonValueKind.String)
+            {
+                return prop.GetString() ?? string.Empty;
+            }
+        }
+        catch { }
+        return string.Empty;
+    }
+
     public string FormattedLatency => $"{ExecutionTimeMs} ms";
     public string FormattedPower => $"~{EstimatedPowerWatts:F1} W";
     public string FormattedEnergy => $"{EnergyJoules:F3} J";
@@ -76,6 +106,7 @@ public class FleetAnalyticsSummary
     public double AverageLatencyGpuMs { get; set; }
     public double AverageLatencyCpuMs { get; set; }
     public double MaxPerformanceDriftPercent { get; set; }
+    public int MxcExecutionsCount { get; set; }
 
     /// <summary>Vrai tant qu'aucune mesure réelle n'existe : les KPI reposent alors sur les lignes d'exemple.</summary>
     public bool IncludesSampleData { get; set; }
@@ -492,7 +523,8 @@ public sealed class EnterpriseTelemetryService
         int limit = 100,
         string? demoFilter = null,
         string? siliconFilter = null,
-        bool anomaliesOnly = false)
+        bool anomaliesOnly = false,
+        bool mxcOnly = false)
     {
         return await Task.Run(() =>
         {
@@ -522,6 +554,11 @@ public sealed class EnterpriseTelemetryService
                     if (anomaliesOnly)
                     {
                         query.Append(" AND (IsNpuFallbackAnomaly = 1 OR PerformanceDriftPercent > 25.0) ");
+                    }
+
+                    if (mxcOnly)
+                    {
+                        query.Append(" AND COALESCE(MetadataJson,'') LIKE '%\"mxc_used\":true%' ");
                     }
 
                     query.Append(" ORDER BY Id DESC LIMIT $limit");
@@ -603,7 +640,8 @@ public sealed class EnterpriseTelemetryService
                             AVG(CASE WHEN EffectiveSilicon = 'NPU' THEN ExecutionTimeMs ELSE NULL END) as AvgNpuMs,
                             AVG(CASE WHEN EffectiveSilicon = 'GPU' THEN ExecutionTimeMs ELSE NULL END) as AvgGpuMs,
                             AVG(CASE WHEN EffectiveSilicon = 'CPU' THEN ExecutionTimeMs ELSE NULL END) as AvgCpuMs,
-                            MAX(PerformanceDriftPercent) as MaxDrift
+                            MAX(PerformanceDriftPercent) as MaxDrift,
+                            SUM(CASE WHEN COALESCE(MetadataJson,'') LIKE '%""mxc_used"":true%' THEN 1 ELSE 0 END) as MxcCount
                         FROM AiFleetAuditLog" + sampleFilter + @";
                     ";
 
@@ -623,6 +661,7 @@ public sealed class EnterpriseTelemetryService
                         summary.AverageLatencyGpuMs = reader.IsDBNull(8) ? 0.0 : reader.GetDouble(8);
                         summary.AverageLatencyCpuMs = reader.IsDBNull(9) ? 0.0 : reader.GetDouble(9);
                         summary.MaxPerformanceDriftPercent = reader.IsDBNull(10) ? 0.0 : reader.GetDouble(10);
+                        summary.MxcExecutionsCount = reader.IsDBNull(11) ? 0 : reader.GetInt32(11);
 
                         summary.NpuAdoptionRatePercent = summary.TotalInferences > 0
                             ? Math.Round(((double)summary.NpuInferences / summary.TotalInferences) * 100.0, 1)
@@ -650,13 +689,13 @@ public sealed class EnterpriseTelemetryService
         {
             var records = GetRecentRecordsAsync(limit: 5000).Result;
             var sb = new StringBuilder();
-            sb.AppendLine("ID;TimestampUtc;TimestampLocal;DeviceId;Hostname;PcModel;Processor;DemoName;RequestedSilicon;EffectiveSilicon;SiliconDeviceName;ExecutionTimeMs;ThroughputTokPerSec;EstimatedPowerWatts;EnergyJoules;EnergySavedVsGpuJoules;IsNpuFallbackAnomaly;PerformanceDriftPercent;Status;MetadataJson");
+            sb.AppendLine("ID;TimestampUtc;TimestampLocal;DeviceId;Hostname;PcModel;Processor;DemoName;RequestedSilicon;EffectiveSilicon;SiliconDeviceName;ExecutionTimeMs;ThroughputTokPerSec;EstimatedPowerWatts;EnergyJoules;EnergySavedVsGpuJoules;IsNpuFallbackAnomaly;PerformanceDriftPercent;Status;MxcUsed;MxcVersion;MxcBackend;MxcPolicy;MetadataJson");
 
             foreach (var r in records)
             {
                 sb.AppendLine(string.Format(
                     CultureInfo.InvariantCulture,
-                    "{0};\"{1}\";\"{2}\";\"{3}\";\"{4}\";\"{5}\";\"{6}\";\"{7}\";\"{8}\";\"{9}\";\"{10}\";{11};{12:F1};{13:F2};{14:F4};{15:F4};{16};{17:F1};\"{18}\";\"{19}\"",
+                    "{0};\"{1}\";\"{2}\";\"{3}\";\"{4}\";\"{5}\";\"{6}\";\"{7}\";\"{8}\";\"{9}\";\"{10}\";{11};{12:F1};{13:F2};{14:F4};{15:F4};{16};{17:F1};\"{18}\";{19};\"{20}\";\"{21}\";\"{22}\";\"{23}\"",
                     r.Id,
                     r.TimestampUtc,
                     r.TimestampLocal,
@@ -676,6 +715,10 @@ public sealed class EnterpriseTelemetryService
                     r.IsNpuFallbackAnomaly ? 1 : 0,
                     r.PerformanceDriftPercent,
                     r.Status,
+                    r.IsMxcIsolated ? 1 : 0,
+                    r.MxcVersion,
+                    r.MxcBackend,
+                    r.MxcPolicy,
                     r.MetadataJson.Replace("\"", "\"\"")
                 ));
             }

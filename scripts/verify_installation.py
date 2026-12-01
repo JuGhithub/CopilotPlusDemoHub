@@ -127,6 +127,38 @@ def check_runtimes():
     except Exception:
         log_warn("Microsoft Foundry Local CLI", "Non installe ou absent du PATH (winget install Microsoft.FoundryLocal)")
 
+    # Microsoft Execution Containers (MXC) - SDK .NET & Binaires hotes
+    try:
+        root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        csproj_path = os.path.join(root_dir, "DemoHub", "DemoHub.csproj")
+        mxc_sdk_ver = None
+        if os.path.exists(csproj_path):
+            with open(csproj_path, "r", encoding="utf-8", errors="ignore") as f_proj:
+                for line in f_proj:
+                    if "Microsoft.Mxc.Sdk" in line and "Version=" in line:
+                        parts = line.split('Version="')
+                        if len(parts) > 1:
+                            mxc_sdk_ver = parts[1].split('"')[0]
+                            break
+        if mxc_sdk_ver:
+            log_ok("Microsoft MXC .NET SDK", f"Microsoft.Mxc.Sdk v{mxc_sdk_ver} reference dans DemoHub.csproj")
+        else:
+            log_warn("Microsoft MXC .NET SDK", "Reference Microsoft.Mxc.Sdk absente de DemoHub.csproj")
+
+        mxc_dir = os.path.join(root_dir, ".local_tools", "mxc")
+        mxc_exec = os.path.join(mxc_dir, "wxc-exec.exe")
+        mxc_ver_file = os.path.join(mxc_dir, "version.txt")
+        if os.path.exists(mxc_exec):
+            ver_tag = ""
+            if os.path.exists(mxc_ver_file):
+                with open(mxc_ver_file, "r", encoding="utf-8-sig", errors="ignore") as fv:
+                    ver_tag = fv.read().strip()
+            log_ok("Microsoft MXC Host Tools", f"wxc-exec.exe detecte ({ver_tag or 'version locale'}) dans .local_tools/mxc")
+        else:
+            log_warn("Microsoft MXC Host Tools", "Optionnel : .local_tools/mxc/wxc-exec.exe absent (executez .\\Installer_Prerequis.ps1 -InstallMxc)")
+    except Exception as e:
+        log_warn("Microsoft MXC", f"Verification MXC impossible : {e}")
+
 def check_hardware_ai():
     section("3. Moteurs d'Acceleration IA (NPU, GPU, DirectML)")
     

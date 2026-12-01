@@ -157,4 +157,29 @@ public class ConfinementAndQualityTests
         Assert.NotNull(leverage);
         Assert.Equal(2.0, leverage.Value, 2);
     }
+
+    [Fact]
+    public void Localization_NeverUsesJeton_InResourcesOrInterface()
+    {
+        string baseDir = AppContext.BaseDirectory;
+        string? frPath = File.Exists(Path.Combine(baseDir, "Resources", "fr.json"))
+            ? Path.Combine(baseDir, "Resources", "fr.json")
+            : Path.Combine(Directory.GetParent(baseDir)!.Parent!.Parent!.FullName, "DemoHub", "Resources", "fr.json");
+
+        string? enPath = File.Exists(Path.Combine(baseDir, "Resources", "en.json"))
+            ? Path.Combine(baseDir, "Resources", "en.json")
+            : Path.Combine(Directory.GetParent(baseDir)!.Parent!.Parent!.FullName, "DemoHub", "Resources", "en.json");
+
+        Assert.NotNull(frPath);
+        Assert.NotNull(enPath);
+
+        string frContent = File.ReadAllText(frPath!);
+        string enContent = File.ReadAllText(enPath!);
+
+        // Strict rule: token is never translated as jeton
+        Assert.DoesNotContain("jeton", frContent, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("jetons", frContent, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("jeton", enContent, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("jetons", enContent, StringComparison.OrdinalIgnoreCase);
+    }
 }

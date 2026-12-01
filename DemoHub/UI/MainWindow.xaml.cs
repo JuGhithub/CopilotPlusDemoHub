@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using CopilotPlusDemoHub.Core;
 using CopilotPlusDemoHub.UI.Views;
 
@@ -29,6 +30,8 @@ public partial class MainWindow : Window
     private FleetTelemetryView? _fleetTelemetryView;
     private OliveLabView? _oliveLabView;
     private AiParadigmsView? _aiParadigmsView;
+    private HybridAiView? _hybridAiView;
+    private DispatcherTimer? _telemetryTimer;
 
     public MainWindow()
     {
@@ -46,6 +49,12 @@ public partial class MainWindow : Window
             ShowOperationsView();
             CheckServerStatusAsync();
             UpdateWindowStateUi();
+            StartHardwareTelemetryTimer();
+        };
+
+        Closed += (s, e) =>
+        {
+            _telemetryTimer?.Stop();
         };
 
         StateChanged += (s, e) => UpdateWindowStateUi();
@@ -186,6 +195,7 @@ public partial class MainWindow : Window
         NavInsurance.Content = _localizer.Get("Nav_Insurance");
         NavFinancial.Content = _localizer.Get("Nav_Financial");
         if (NavAiParadigms != null) NavAiParadigms.Content = _localizer.Get("Nav_AiParadigms");
+        if (NavHybridAi != null) NavHybridAi.Content = _localizer.Get("Nav_HybridAi");
         LblNavSilicon.Text = _localizer.Get("Nav_SiliconDemos");
         NavBenchmark.Content = _localizer.Get("Nav_Benchmark");
         NavOliveLab.Content = _localizer.Get("Nav_OliveLab");
@@ -224,6 +234,7 @@ public partial class MainWindow : Window
         _securityAccessView?.ApplyLocalization(_localizer);
         _fleetTelemetryView?.ApplyLocalization(_localizer);
         _aiParadigmsView?.ApplyLocalization(_localizer);
+        _hybridAiView?.ApplyLocalization(_localizer);
 
         UpdateLanguageToggleUi();
 
@@ -402,6 +413,7 @@ public partial class MainWindow : Window
         _pdfStudioView?.RefreshDeviceUI();
         _securityAccessView?.RefreshDeviceUI();
         _aiParadigmsView?.RefreshDeviceUI();
+        _hybridAiView?.RefreshDeviceUI();
     }
 
     private void Accelerator_Checked(object sender, RoutedEventArgs e)
@@ -444,6 +456,15 @@ public partial class MainWindow : Window
         _aiParadigmsView.ApplyLocalization(_localizer);
         _aiParadigmsView.RefreshDeviceUI();
         ViewContainer.Content = _aiParadigmsView;
+    }
+
+    private void NavHybridAi_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized || ViewContainer == null) return;
+        _hybridAiView ??= new HybridAiView(_foundryClient, _localizer, GetSelectedDevice, GetEffectiveDevice);
+        _hybridAiView.ApplyLocalization(_localizer);
+        _hybridAiView.RefreshDeviceUI();
+        ViewContainer.Content = _hybridAiView;
     }
 
     private void NavBenchmark_Checked(object sender, RoutedEventArgs e)
@@ -528,6 +549,34 @@ public partial class MainWindow : Window
         ViewContainer.Content = _operationsView;
     }
 
+    private void StartHardwareTelemetryTimer()
+    {
+        _telemetryTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _telemetryTimer.Tick += (s, e) => UpdateRealTimeHardwareUsage();
+        _telemetryTimer.Start();
+        UpdateRealTimeHardwareUsage();
+    }
+
+    private void UpdateRealTimeHardwareUsage()
+    {
+        try
+        {
+            var snap = HardwareTelemetryService.Instance.GetCurrentSnapshot();
+            TxtRealtimeNpu.Text = $"{snap.NpuUsagePercent:F0}%";
+            TxtRealtimeGpu.Text = $"{snap.GpuUsagePercent:F0}%";
+            TxtRealtimeCpu.Text = $"{snap.CpuUsagePercent:F0}%";
+
+            // Tooltips enrichis dynamiquement
+            RadNpu.ToolTip = $"⚡ NPU • Intel AI Boost (Usage: {snap.NpuUsagePercent:F0}%)";
+            RadGpu.ToolTip = $"🎮 GPU • Intel Arc Graphics (Usage: {snap.GpuUsagePercent:F0}%)";
+            RadCpu.ToolTip = $"💻 CPU • Coeurs Hybrides (Usage: {snap.CpuUsagePercent:F0}%)";
+        }
+        catch
+        {
+            // Ignore transient sampling errors
+        }
+    }
+
     protected override void OnClosed(EventArgs e)
     {
         base.OnClosed(e);
@@ -538,6 +587,7 @@ public partial class MainWindow : Window
         try { _pdfStudioView?.Dispose(); } catch { }
         try { _securityAccessView?.Dispose(); } catch { }
         try { _fleetTelemetryView?.Dispose(); } catch { }
+        try { _hybridAiView?.Dispose(); } catch { }
         try { _foundryClient.Dispose(); } catch { }
     }
 }

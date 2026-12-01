@@ -106,7 +106,7 @@ public partial class EngineeringView : UserControl
         BtnResetDoc.Content = isEn ? "🔄 Default Manual" : "🔄 Manuel CVC";
         LblGuidanceTitle.Text = _localizer.Get("Engineering_GuidanceTitle");
         LblLatencyHeader.Text = isEn ? "CHRONO / DURATION" : "CHRONO / DURÉE";
-        if (LblTokensHeader != null) LblTokensHeader.Text = isEn ? "TOKENS PRODUCED" : "JETONS GÉNÉRÉS";
+        if (LblTokensHeader != null) LblTokensHeader.Text = isEn ? "TOKENS PRODUCED" : "TOKENS GÉNÉRÉS";
         if (TxtStep1 != null) TxtStep1.Text = isEn ? "1. Internal Manual RAG" : "1. RAG Manuel Interne";
         if (TxtStep2 != null) TxtStep2.Text = isEn ? "2. Silicon Prefill" : "2. Prefill Silicium";
         if (TxtStep3 != null) TxtStep3.Text = isEn ? "3. Reasoning & Citations" : "3. Raisonnement & Citations";
@@ -371,7 +371,7 @@ public partial class EngineeringView : UserControl
                             TxtOutput.Text = string.Empty;
                             SetPipelineStep(3, isEn
                                 ? $"✍️ Live engineering synthesis streaming (First token at {_firstTokenTimeSeconds:F2}s)..."
-                                : $"✍️ Rédaction technique en temps réel (1er jeton à {_firstTokenTimeSeconds:F2}s)...");
+                                : $"✍️ Rédaction technique en temps réel (1er token à {_firstTokenTimeSeconds:F2}s)...");
                         }
 
                         _tokenCount += Math.Max(1, chunk.Length / 4);
@@ -386,19 +386,19 @@ public partial class EngineeringView : UserControl
                         {
                             LblLiveStatus.Text = isEn
                                 ? $"✍️ [3/3 Document Citations & References] • {_tokenCount} tokens ({currentTps:F1} tok/s)"
-                                : $"✍️ [3/3 Citations Manuel HVAC v2.4] • {_tokenCount} jetons ({currentTps:F1} tok/s)";
+                                : $"✍️ [3/3 Citations Manuel HVAC v2.4] • {_tokenCount} tokens ({currentTps:F1} tok/s)";
                         }
                         else if (fullText.Contains("Norme") || fullText.Contains("ISO") || fullText.Contains("Tolérance") || fullText.Contains("Seuil") || fullText.Contains("Valeur"))
                         {
                             LblLiveStatus.Text = isEn
                                 ? $"✍️ [2/3 Technical Tolerances & Standards] • {_tokenCount} tokens ({currentTps:F1} tok/s)"
-                                : $"✍️ [2/3 Spécifications & Tolérances] • {_tokenCount} jetons ({currentTps:F1} tok/s)";
+                                : $"✍️ [2/3 Spécifications & Tolérances] • {_tokenCount} tokens ({currentTps:F1} tok/s)";
                         }
                         else if (fullText.Contains("Réponse") || fullText.Contains("Procédure") || fullText.Contains("Consigne") || fullText.Contains("Recommandation") || fullText.Contains("Protocole"))
                         {
                             LblLiveStatus.Text = isEn
                                 ? $"✍️ [1/3 Engineering Analysis & Procedure] • {_tokenCount} tokens ({currentTps:F1} tok/s)"
-                                : $"✍️ [1/3 Analyse & Recommandations RAG] • {_tokenCount} jetons ({currentTps:F1} tok/s)";
+                                : $"✍️ [1/3 Analyse & Recommandations RAG] • {_tokenCount} tokens ({currentTps:F1} tok/s)";
                         }
                     });
                 },
@@ -422,7 +422,7 @@ public partial class EngineeringView : UserControl
 
                 SetPipelineStep(4, isEn
                     ? $"✅ Engineering query completed ({result.CompletionTokens} tokens in {result.LatencyMilliseconds / 1000.0:F1}s) {confinementNotice}"
-                    : $"✅ Réponse d'ingénierie terminée ({result.CompletionTokens} jetons en {result.LatencyMilliseconds / 1000.0:F1}s) {confinementNotice}");
+                    : $"✅ Réponse d'ingénierie terminée ({result.CompletionTokens} tokens en {result.LatencyMilliseconds / 1000.0:F1}s) {confinementNotice}");
             });
 
             _ = EnterpriseTelemetryService.Instance.RecordInferenceAsync(

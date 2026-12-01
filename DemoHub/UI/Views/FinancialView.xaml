@@ -201,7 +201,7 @@
                             </StackPanel>
 
                             <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                <TextBlock x:Name="LblTokensHeader" Text="JETONS GÉNÉRÉS" FontSize="10" Foreground="{StaticResource TextMutedBrush}" />
+                                <TextBlock x:Name="LblTokensHeader" Text="TOKENS GÉNÉRÉS" FontSize="10" Foreground="{StaticResource TextMutedBrush}" />
                                 <TextBlock x:Name="LblTokens" Text="-- tok" FontSize="13" FontWeight="Bold" Foreground="{StaticResource NpuGreenBrush}" />
                             </StackPanel>
 

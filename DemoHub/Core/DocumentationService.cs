@@ -499,6 +499,29 @@ public sealed class DocumentationService
                 HowToRunFr = "Choisir le Mode Agent (Pas-à-Pas ou Médecin Réel) puis cliquer sur 'Évaluer les 4 Approches en Simultané' ou sur les boutons d'actions interactives (Carte Vitale, Substitution Paracétamol, Clôture SESAM).",
                 HowToRunEn = "Select Agent Mode (Step-by-Step or Real Doctor) then click 'Evaluate All 4 Approaches Simultaneously' or interact with step buttons (Carte Vitale, Paracetamol substitution, SESAM billing)."
             },
+            new DocTopic
+            {
+                Key = "demo_hybrid_ai",
+                Category = "Demo",
+                Icon = "🔀",
+                TitleFr = "Architecture IA Hybride (Silicium Local & Frontier)",
+                TitleEn = "Hybrid AI Architecture (Local Silicon & Frontier)",
+                SubtitleFr = "Démonstration du flux Local-First : Modèle local en priorité, escalade Frontier sous Quality Gate",
+                SubtitleEn = "Local-First pipeline showcase: Local model prioritized, Frontier escalation under Quality Gate",
+                Accelerator = "⚡ Silicium Local Copilot+ (NPU) & Cloud Frontier",
+                LatencyPowerFr = "Inférence locale ultra-rapide (<2s sur NPU) • Réduction de contexte -40% • Zéro fuite cloud non autorisée",
+                LatencyPowerEn = "Ultra-fast local inference (<2s on NPU) • -40% context reduction • Zero unauthorized cloud leaks",
+                PitchFr = "Démontrez une architecture d'inférence d'entreprise où le modèle local traite les requêtes en priorité pour garantir latence minimale et souveraineté totale des données sensibles, avec recours aux modèles Frontier uniquement sous contrôle d'un Quality Gate déterministe.",
+                PitchEn = "Demonstrate an enterprise AI inference architecture where a local SLM handles requests first for minimal latency and total sensitive data sovereignty, escalating to Frontier cloud models only when validated by a deterministic Quality Gate.",
+                DescriptionFr = "Le pipeline hybride orchestre la requête en 9 étapes transparentes :\n1. Réception du prompt technique\n2. Classification de la tâche\n3. Inférence locale Phi-4-mini sur NPU\n4. Contrôle qualité Quality Gate (exhaustivité, corrections, seuils)\n5. Optimisation de contexte IContextOptimizer (-40% sans perte)\n6. Vérification du consentement utilisateur et gouvernance\n7. Inférence Frontier (Gemini / Copilot)\n8. Validation et synthèse finale\n9. Restitution avec tableau de bord complet de tokens.",
+                DescriptionEn = "The hybrid pipeline orchestrates requests through 9 transparent steps:\n1. Technical prompt ingestion\n2. Workload classification\n3. Local Phi-4-mini inference on NPU\n4. Deterministic Quality Gate validation (completeness, remediation, safety)\n5. IContextOptimizer context pruning (-40% without loss)\n6. User consent and data governance verification\n7. Frontier inference (Gemini / Copilot)\n8. Final validation and synthesis\n9. Delivery with full token dashboard.",
+                TechnicalSpecsFr = "FoundryClient streaming, Phi-4-mini sur NPU Copilot+, IQualityGate déterministe, IContextOptimizer avec préservation stricte des erreurs et du code, SessionMetrics avec traçabilité unitaire de consommation.",
+                TechnicalSpecsEn = "FoundryClient streaming, Phi-4-mini on Copilot+ NPU, deterministic IQualityGate, safe IContextOptimizer preserving errors and code, SessionMetrics with granular consumption accounting.",
+                BinariesAndModelsFr = "• Vue WPF : DemoHub/UI/Views/HybridAiView.xaml\n• Pipeline : DemoHub/Demos/HybridAi/HybridOrchestrator.cs\n• Modèle Foundry : phi-4-mini (NPU / GPU DirectML)",
+                BinariesAndModelsEn = "• WPF View: DemoHub/UI/Views/HybridAiView.xaml\n• Pipeline: DemoHub/Demos/HybridAi/HybridOrchestrator.cs\n• Foundry Model: phi-4-mini (NPU / GPU DirectML)",
+                HowToRunFr = "Choisir le mode (Privé, Équilibré, Qualité Maximale), sélectionner un échantillon (Code Review ou Debug & Fix) ou saisir un prompt libre, puis cliquer sur 'Lancer l'Inférence Hybride'.",
+                HowToRunEn = "Select mode (Private, Balanced, Maximum Quality), pick a sample (Code Review or Debug & Fix) or enter a custom prompt, then click 'Run Hybrid Inference'."
+            },
         };
     }
 }

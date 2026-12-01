@@ -226,7 +226,7 @@ public partial class InsuranceView : UserControl
         BtnRun.Content = "▶ " + (isEn ? "Qualify Claim (Local AI)" : "Qualifier le sinistre (IA Locale)");
         LblGuidanceTitle.Text = _localizer.Get("Insurance_GuidanceTitle");
         LblLatencyHeader.Text = isEn ? "STOPWATCH / DURATION" : "CHRONO / DURÉE";
-        LblTokensHeader.Text = isEn ? "GENERATED TOKENS" : "JETONS GÉNÉRÉS";
+        LblTokensHeader.Text = isEn ? "GENERATED TOKENS" : "TOKENS GÉNÉRÉS";
         LblComplianceHeader.Text = isEn ? "GDPR COMPLIANCE" : "CONFORMITÉ RGPD";
         RefreshDeviceUI();
         LblComplianceBadge.Text = _localizer.Get("Insurance_ZeroTrustBadge");
@@ -411,7 +411,7 @@ public partial class InsuranceView : UserControl
                             TxtOutput.Text = string.Empty;
                             SetPipelineStep(3, isEn
                                 ? $"✍️ Claim qualification streaming (First token at {_firstTokenTimeSeconds:F2}s)..."
-                                : $"✍️ Rédaction de la qualification en temps réel (1er jeton à {_firstTokenTimeSeconds:F2}s)...");
+                                : $"✍️ Rédaction de la qualification en temps réel (1er token à {_firstTokenTimeSeconds:F2}s)...");
                         }
 
                         _tokenCount += Math.Max(1, chunk.Length / 4);
@@ -426,25 +426,25 @@ public partial class InsuranceView : UserControl
                         {
                             LblLiveStatus.Text = isEn
                                 ? $"✍️ [4/4 Action Plan & Indemnification] • {_tokenCount} tokens ({currentTps:F1} tok/s)"
-                                : $"✍️ [4/4 Plan d'action & Indemnisation] • {_tokenCount} jetons ({currentTps:F1} tok/s)";
+                                : $"✍️ [4/4 Plan d'action & Indemnisation] • {_tokenCount} tokens ({currentTps:F1} tok/s)";
                         }
                         else if (fullText.Contains("Dommage") || fullText.Contains("Technique") || fullText.Contains("Chiffrage") || fullText.Contains("Damage") || fullText.Contains("Cost") || fullText.Contains("ADAS"))
                         {
                             LblLiveStatus.Text = isEn
                                 ? $"✍️ [3/4 Damage Inspection & ADAS Radar] • {_tokenCount} tokens ({currentTps:F1} tok/s)"
-                                : $"✍️ [3/4 Dégâts, Radar ADAS & Chiffrage] • {_tokenCount} jetons ({currentTps:F1} tok/s)";
+                                : $"✍️ [3/4 Dégâts, Radar ADAS & Chiffrage] • {_tokenCount} tokens ({currentTps:F1} tok/s)";
                         }
                         else if (fullText.Contains("Responsabilit") || fullText.Contains("IRSA") || fullText.Contains("Recours") || fullText.Contains("Liability") || fullText.Contains("Subrogation"))
                         {
                             LblLiveStatus.Text = isEn
                                 ? $"✍️ [2/4 Liability & IRSA Recourse] • {_tokenCount} tokens ({currentTps:F1} tok/s)"
-                                : $"✍️ [2/4 Responsabilité & Recours IRSA] • {_tokenCount} jetons ({currentTps:F1} tok/s)";
+                                : $"✍️ [2/4 Responsabilité & Recours IRSA] • {_tokenCount} tokens ({currentTps:F1} tok/s)";
                         }
                         else if (fullText.Contains("Synthèse") || fullText.Contains("Identification") || fullText.Contains("Summary") || fullText.Contains("Sinistre"))
                         {
                             LblLiveStatus.Text = isEn
                                 ? $"✍️ [1/4 Claim & Evidence Reconciliation] • {_tokenCount} tokens ({currentTps:F1} tok/s)"
-                                : $"✍️ [1/4 Synthèse & Rapprochement Déclaratif] • {_tokenCount} jetons ({currentTps:F1} tok/s)";
+                                : $"✍️ [1/4 Synthèse & Rapprochement Déclaratif] • {_tokenCount} tokens ({currentTps:F1} tok/s)";
                         }
                     });
                 },
@@ -464,7 +464,7 @@ public partial class InsuranceView : UserControl
 
                 SetPipelineStep(4, isEn
                     ? $"✅ Claim qualified successfully ({result.CompletionTokens} tokens in {result.LatencyMilliseconds / 1000.0:F1}s) • 100% GDPR compliant 🔒"
-                    : $"✅ Dossier sinistre qualifié ({result.CompletionTokens} jetons en {result.LatencyMilliseconds / 1000.0:F1}s) • 100% conforme RGPD 🔒");
+                    : $"✅ Dossier sinistre qualifié ({result.CompletionTokens} tokens en {result.LatencyMilliseconds / 1000.0:F1}s) • 100% conforme RGPD 🔒");
             });
 
             _ = EnterpriseTelemetryService.Instance.RecordInferenceAsync(

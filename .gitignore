@@ -86,3 +86,6 @@ Data/Audio/voice_profiles.tpm
 
 # Preflight Reports
 reports/
+
+# Microsoft Execution Containers (MXC) downloaded host binaries (installed per machine via Installer_Prerequis.ps1)
+.local_tools/mxc/

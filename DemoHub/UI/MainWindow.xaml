@@ -10,7 +10,7 @@
         Background="{StaticResource BgDarkBrush}">
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="64" />
+            <RowDefinition Height="68" />
             <RowDefinition Height="*" />
             <RowDefinition Height="32" />
         </Grid.RowDefinitions>
@@ -43,19 +43,45 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!-- Center: Merged Accelerator Selector & Dynamic Silicon Indicator -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock x:Name="LblAccelerator" Text="ACCÉLÉRATEUR :" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                    <RadioButton x:Name="RadNpu" GroupName="DeviceGrp" Content="⚡ NPU" IsChecked="True" Style="{StaticResource PillButtonStyle}" Checked="Accelerator_Checked" />
-                    <RadioButton x:Name="RadGpu" GroupName="DeviceGrp" Content="🎮 GPU" Style="{StaticResource PillButtonStyle}" Checked="Accelerator_Checked" />
-                    <RadioButton x:Name="RadCpu" GroupName="DeviceGrp" Content="💻 CPU" Style="{StaticResource PillButtonStyle}" Checked="Accelerator_Checked" />
-                    <RadioButton x:Name="RadAuto" GroupName="DeviceGrp" Content="🤖 Auto" Style="{StaticResource PillButtonStyle}" Checked="Accelerator_Checked" ToolTip="Foundry Local sélectionne automatiquement le meilleur accélérateur (priorité NPU)" />
+                <!-- Center: Merged Accelerator Selector & Dynamic Silicon Indicator (Stacked) -->
+                <StackPanel Grid.Column="2" Orientation="Vertical" VerticalAlignment="Center">
+                    <!-- Top Line: Accelerator Selection Radio Buttons + Chipset Architecture -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock x:Name="LblAccelerator" Text="ACCÉLÉRATEUR :" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <RadioButton x:Name="RadNpu" GroupName="DeviceGrp" Content="⚡ NPU" IsChecked="True" Style="{StaticResource PillButtonStyle}" Checked="Accelerator_Checked" />
+                        <RadioButton x:Name="RadGpu" GroupName="DeviceGrp" Content="🎮 GPU" Style="{StaticResource PillButtonStyle}" Checked="Accelerator_Checked" />
+                        <RadioButton x:Name="RadCpu" GroupName="DeviceGrp" Content="💻 CPU" Style="{StaticResource PillButtonStyle}" Checked="Accelerator_Checked" />
+                        <RadioButton x:Name="RadAuto" GroupName="DeviceGrp" Content="🤖 Auto" Style="{StaticResource PillButtonStyle}" Checked="Accelerator_Checked" ToolTip="Foundry Local sélectionne automatiquement le meilleur accélérateur (priorité NPU)" />
 
-                    <!-- Merged Hardware Architecture & Choice Indicator -->
-                    <Border Background="#1A253A" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="10,5" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <!-- Merged Hardware Architecture & Choice Indicator -->
+                        <Border Background="#1A253A" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="8,3" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse x:Name="DotArchitecture" Width="7" Height="7" Fill="{StaticResource NpuGreenBrush}" Margin="0,0,6,0" />
+                                <TextBlock x:Name="TxtArchitecture" Text="Intel Lunar Lake • NPU 48 TOPS" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Bottom Line: Real-Time Hardware Usage Monitor (NPU • GPU • CPU placed directly underneath) -->
+                    <Border Background="#0C1729" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="8,2" Margin="0,4,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="Taux d'usage matériel en temps réel (Silicium Copilot+ PC)">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse x:Name="DotArchitecture" Width="8" Height="8" Fill="{StaticResource NpuGreenBrush}" Margin="0,0,7,0" />
-                            <TextBlock x:Name="TxtArchitecture" Text="Intel Lunar Lake • NPU 48 TOPS" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <!-- NPU Usage -->
+                            <TextBlock Text="⚡ NPU " FontSize="10" FontWeight="Bold" Foreground="{StaticResource NpuGreenBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="TxtRealtimeNpu" Text="0%" FontSize="10.5" FontWeight="Black" Foreground="{StaticResource NpuGreenBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+
+                            <!-- Separator -->
+                            <Rectangle Width="1" Height="10" Fill="{StaticResource CardBorderBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+
+                            <!-- GPU Usage -->
+                            <TextBlock Text="🎮 GPU " FontSize="10" FontWeight="Bold" Foreground="{StaticResource GpuAmberBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="TxtRealtimeGpu" Text="0%" FontSize="10.5" FontWeight="Black" Foreground="{StaticResource GpuAmberBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+
+                            <!-- Separator -->
+                            <Rectangle Width="1" Height="10" Fill="{StaticResource CardBorderBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+
+                            <!-- CPU Usage -->
+                            <TextBlock Text="💻 CPU " FontSize="10" FontWeight="Bold" Foreground="{StaticResource CopilotCyanBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="TxtRealtimeCpu" Text="0%" FontSize="10.5" FontWeight="Black" Foreground="{StaticResource CopilotCyanBrush}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -129,6 +155,7 @@
                             <RadioButton x:Name="NavInsurance" GroupName="NavGrp" Content="📋  Assurance Sinistres" Style="{StaticResource NavButtonStyle}" Checked="NavInsurance_Checked" Margin="0,0,0,3" />
                             <RadioButton x:Name="NavFinancial" GroupName="NavGrp" Content="💼  Services Financiers" Style="{StaticResource NavButtonStyle}" Checked="NavFinancial_Checked" Margin="0,0,0,3" />
                             <RadioButton x:Name="NavAiParadigms" GroupName="NavGrp" Content="🩺  Consultation Médicale (SLM, NLU, Agent)" Style="{StaticResource NavButtonStyle}" Checked="NavAiParadigms_Checked" Margin="0,0,0,3" />
+                            <RadioButton x:Name="NavHybridAi" GroupName="NavGrp" Content="🔀  IA Hybride (Local &amp; Frontier)" Style="{StaticResource NavButtonStyle}" Checked="NavHybridAi_Checked" Margin="0,0,0,3" />
 
                             <Border Height="1" Background="{StaticResource CardBorderBrush}" Margin="6,8,6,8" />
 

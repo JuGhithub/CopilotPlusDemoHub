@@ -97,7 +97,7 @@ public partial class FinancialView : UserControl
         LblSynthesisTitle.Text = _localizer.CurrentLanguage == "en" ? "CREDIT & RISK COMMITTEE SUMMARY NOTE" : "NOTE DE SYNTHÈSE COMITÉ DES CRÉDITS & RISQUE";
         bool isEn = _localizer.CurrentLanguage == "en";
         LblLatencyHeader.Text = isEn ? "CHRONO / DURATION" : "CHRONO / DURÉE";
-        if (LblTokensHeader != null) LblTokensHeader.Text = isEn ? "TOKENS PRODUCED" : "JETONS GÉNÉRÉS";
+        if (LblTokensHeader != null) LblTokensHeader.Text = isEn ? "TOKENS PRODUCED" : "TOKENS GÉNÉRÉS";
         if (TxtStep1 != null) TxtStep1.Text = isEn ? "1. Dossier Ingestion" : "1. Ingestion Dossier";
         if (TxtStep2 != null) TxtStep2.Text = isEn ? "2. Silicon Prefill" : "2. Prefill Silicium";
         if (TxtStep3 != null) TxtStep3.Text = isEn ? "3. Live Reasoning" : "3. Raisonnement & Rédaction";
@@ -320,7 +320,7 @@ public partial class FinancialView : UserControl
                             TxtOutput.Text = string.Empty;
                             SetPipelineStep(3, isEn
                                 ? $"✍️ Live analysis streaming (First token at {_firstTokenTimeSeconds:F2}s)..."
-                                : $"✍️ Rédaction de la synthèse en temps réel (1er jeton à {_firstTokenTimeSeconds:F2}s)...");
+                                : $"✍️ Rédaction de la synthèse en temps réel (1er token à {_firstTokenTimeSeconds:F2}s)...");
                         }
 
                         _tokenCount += Math.Max(1, chunk.Length / 4);
@@ -335,25 +335,25 @@ public partial class FinancialView : UserControl
                         {
                             LblLiveStatus.Text = isEn
                                 ? $"✍️ [4/4 Committee Decision] • {_tokenCount} tokens ({currentTps:F1} tok/s)"
-                                : $"✍️ [4/4 Décision Comité] • {_tokenCount} jetons ({currentTps:F1} tok/s)";
+                                : $"✍️ [4/4 Décision Comité] • {_tokenCount} tokens ({currentTps:F1} tok/s)";
                         }
                         else if (fullText.Contains("Risque") || fullText.Contains("Matrice") || fullText.Contains("Garantie") || fullText.Contains("Risk"))
                         {
                             LblLiveStatus.Text = isEn
                                 ? $"✍️ [3/4 Risk Matrix & Collateral] • {_tokenCount} tokens ({currentTps:F1} tok/s)"
-                                : $"✍️ [3/4 Matrice Risques & Garanties] • {_tokenCount} jetons ({currentTps:F1} tok/s)";
+                                : $"✍️ [3/4 Matrice Risques & Garanties] • {_tokenCount} tokens ({currentTps:F1} tok/s)";
                         }
                         else if (fullText.Contains("Ratio") || fullText.Contains("BFR") || fullText.Contains("Liquidité") || fullText.Contains("Liquidity"))
                         {
                             LblLiveStatus.Text = isEn
                                 ? $"✍️ [2/4 Financial Ratios & Export WCR] • {_tokenCount} tokens ({currentTps:F1} tok/s)"
-                                : $"✍️ [2/4 Ratios & Tension BFR] • {_tokenCount} jetons ({currentTps:F1} tok/s)";
+                                : $"✍️ [2/4 Ratios & Tension BFR] • {_tokenCount} tokens ({currentTps:F1} tok/s)";
                         }
                         else if (fullText.Contains("Diagnostic") || fullText.Contains("Solvabilité") || fullText.Contains("Solvency"))
                         {
                             LblLiveStatus.Text = isEn
                                 ? $"✍️ [1/4 Solvency Diagnosis] • {_tokenCount} tokens ({currentTps:F1} tok/s)"
-                                : $"✍️ [1/4 Diagnostic Solvabilité] • {_tokenCount} jetons ({currentTps:F1} tok/s)";
+                                : $"✍️ [1/4 Diagnostic Solvabilité] • {_tokenCount} tokens ({currentTps:F1} tok/s)";
                         }
                     });
                 },
@@ -381,7 +381,7 @@ public partial class FinancialView : UserControl
                 {
                     SetPipelineStep(4, isEn
                         ? $"✅ Financial note completed ({result.CompletionTokens} tokens in {result.LatencyMilliseconds / 1000.0:F1}s) • Banking secrecy strictly preserved 🔒"
-                        : $"✅ Note financière terminée avec succès ({result.CompletionTokens} jetons en {result.LatencyMilliseconds / 1000.0:F1}s) • Secret bancaire préservé 🔒");
+                        : $"✅ Note financière terminée avec succès ({result.CompletionTokens} tokens en {result.LatencyMilliseconds / 1000.0:F1}s) • Secret bancaire préservé 🔒");
                 }
             });
 

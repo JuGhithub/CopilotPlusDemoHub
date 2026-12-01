@@ -121,14 +121,14 @@ flowchart LR
 
 ### Quick Installation:
 ```powershell
-# Automated setup (configures isolated .venv and selects appropriate architecture lock file)
+# Automated setup (configures isolated .venv, MXC sandbox tools, models, and builds DemoHub)
 .\Installer_Prerequis.ps1
 
 # Launch the application with automatic hardware acceleration
 .\Lancer_DemoHub.ps1
 ```
 
-For modular switches (`-CheckOnly`, `-DownloadModels`, `-BuildApplication`) or Qualcomm Snapdragon X (ARM64) builds, see the [Installation Guide](INSTALLATION_GUIDE.md).
+For modular switches (`-CheckOnly`, `-InstallRuntime`, `-InstallMxc`, `-DownloadModels`, `-BuildApplication`) or Qualcomm Snapdragon X (ARM64) builds, see the [Installation Guide](INSTALLATION_GUIDE.md).
 
 ---
 

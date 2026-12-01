@@ -7,7 +7,9 @@
 .PARAMETER CheckOnly
     Exécute uniquement le diagnostic d'installation complet sans rien modifier.
 .PARAMETER InstallRuntime
-    Installe les socles logiciels (.NET SDK, Python, Foundry, environnement virtuel et dépendances).
+    Installe les socles logiciels (.NET SDK, Python, Foundry, MXC, environnement virtuel et dépendances).
+.PARAMETER InstallMxc
+    Installe ou met à jour uniquement les binaires hôtes Microsoft Execution Containers (MXC) depuis GitHub Releases.
 .PARAMETER DownloadModels
     Télécharge et vérifie l'intégrité cryptographique SHA-256 de tous les modèles d'IA locaux.
 .PARAMETER BuildApplication
@@ -18,6 +20,7 @@
 param(
     [switch]$CheckOnly = $false,
     [switch]$InstallRuntime = $false,
+    [switch]$InstallMxc = $false,
     [switch]$DownloadModels = $false,
     [switch]$BuildApplication = $false
 )
@@ -27,7 +30,7 @@ $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $ScriptDir
 
 # Si aucun commutateur spécifique n'est passé, on exécute toutes les étapes séquentielles
-$RunAll = (-not $CheckOnly -and -not $InstallRuntime -and -not $DownloadModels -and -not $BuildApplication)
+$RunAll = (-not $CheckOnly -and -not $InstallRuntime -and -not $InstallMxc -and -not $DownloadModels -and -not $BuildApplication)
 
 Write-Host "======================================================================" -ForegroundColor Cyan
 Write-Host "         Copilot+ PC Demo - Installation des Prérequis                " -ForegroundColor Cyan
@@ -148,6 +151,84 @@ if ($RunAll -or $InstallRuntime) {
     } elseif (Get-Command winget -ErrorAction SilentlyContinue) {
         Write-Host "  Installation de Microsoft Foundry Local CLI via winget..." -ForegroundColor Yellow
         & winget install Microsoft.FoundryLocal --accept-source-agreements --accept-package-agreements
+    }
+}
+
+# -------------------------------------------------------------------
+# 3b. Microsoft Execution Containers (MXC) - Binaires hôtes & Préparation
+# -------------------------------------------------------------------
+if ($RunAll -or $InstallRuntime -or $InstallMxc) {
+    Write-Host "`n[3b/6] Installation / Mise à jour de Microsoft Execution Containers (MXC)..." -ForegroundColor Cyan
+    $mxcDir = Join-Path $ScriptDir ".local_tools\mxc"
+    $mxcVersionFile = Join-Path $mxcDir "version.txt"
+    $mxcExecExe = Join-Path $mxcDir "wxc-exec.exe"
+    $mxcPrepExe = Join-Path $mxcDir "wxc-host-prep.exe"
+    $archFolder = if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq [System.Runtime.InteropServices.Architecture]::Arm64) { "arm64" } else { "x64" }
+
+    $installedMxcTag = if (Test-Path $mxcVersionFile) { (Get-Content $mxcVersionFile -Raw).Trim() } else { "" }
+    try {
+        $headers = @{ "User-Agent" = "CopilotPlusDemoHub-Installer/1.0" }
+        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/microsoft/mxc/releases/latest" -Headers $headers -TimeoutSec 15
+        $latestTag = [string]$release.tag_name
+        $zipAsset = @($release.assets) | Where-Object { $_.name -eq "mxc-release-binaries.zip" } | Select-Object -First 1
+
+        if ((Test-Path $mxcExecExe) -and ($installedMxcTag -eq $latestTag) -and (-not [string]::IsNullOrWhiteSpace($latestTag))) {
+            Write-Host "  [OK] MXC déjà à jour ($latestTag - $archFolder) : $mxcDir" -ForegroundColor Green
+        } elseif ($null -ne $zipAsset -and -not [string]::IsNullOrWhiteSpace($zipAsset.browser_download_url)) {
+            Write-Host "  Téléchargement de MXC $latestTag ($archFolder) depuis github.com/microsoft/mxc..." -ForegroundColor Yellow
+            $tempZip = Join-Path ([System.IO.Path]::GetTempPath()) "mxc-release-$latestTag.zip"
+            $tempExtract = Join-Path ([System.IO.Path]::GetTempPath()) "mxc-extract-$latestTag"
+            if (Test-Path $tempExtract) { Remove-Item -Recurse -Force $tempExtract }
+
+            $prevProgress = $ProgressPreference
+            $ProgressPreference = 'SilentlyContinue'
+            try {
+                Invoke-WebRequest -Uri $zipAsset.browser_download_url -OutFile $tempZip -Headers $headers -UseBasicParsing -TimeoutSec 120
+            } finally {
+                $ProgressPreference = $prevProgress
+            }
+            Expand-Archive -Path $tempZip -DestinationPath $tempExtract -Force
+
+            New-Item -ItemType Directory -Path $mxcDir -Force | Out-Null
+            $archSource = Get-ChildItem -Path $tempExtract -Directory -Recurse | Where-Object { $_.Name -ieq $archFolder } | Select-Object -First 1
+            if ($null -ne $archSource) {
+                Copy-Item -Path (Join-Path $archSource.FullName "*") -Destination $mxcDir -Recurse -Force
+            } else {
+                # Fallback : copier les exécutables wxc-*.exe trouvés
+                Get-ChildItem -Path $tempExtract -File -Recurse -Include "wxc-*.exe","*.dll" | ForEach-Object {
+                    Copy-Item -Path $_.FullName -Destination $mxcDir -Force
+                }
+            }
+
+            Set-Content -Path $mxcVersionFile -Value $latestTag -Encoding UTF8
+            Remove-Item -Force $tempZip -ErrorAction SilentlyContinue
+            Remove-Item -Recurse -Force $tempExtract -ErrorAction SilentlyContinue
+            Write-Host "  [OK] Binaires MXC $latestTag ($archFolder) installés dans .local_tools\mxc" -ForegroundColor Green
+        } else {
+            Write-Host "  [INFO] Archive mxc-release-binaries.zip introuvable dans la release GitHub ; le SDK NuGet Microsoft.Mxc.Sdk reste autonome." -ForegroundColor DarkGray
+        }
+    } catch {
+        if (Test-Path $mxcExecExe) {
+            Write-Host "  [OK] MXC local déjà présent ($installedMxcTag) ; vérification en ligne ignorée (hors-ligne)." -ForegroundColor Green
+        } else {
+            Write-Host "  [INFO] Téléchargement des binaires CLI MXC ignoré ($($_.Exception.Message)). Le SDK NuGet Microsoft.Mxc.Sdk est embarqué lors du build." -ForegroundColor Yellow
+        }
+    }
+
+    # Préparation optionnelle de l'hôte Windows si lancé en administrateur
+    if (Test-Path $mxcPrepExe) {
+        $isAdmin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+        if ($isAdmin) {
+            Write-Host "  Exécution de wxc-host-prep.exe (privilèges administrateur détectés)..." -ForegroundColor DarkGray
+            & $mxcPrepExe 2>$null | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                Write-Host "  [OK] Hôte Windows préparé pour Microsoft Execution Containers (MXC)." -ForegroundColor Green
+            } else {
+                Write-Host "  [INFO] wxc-host-prep.exe a retourné le code $LASTEXITCODE (mode AppContainer standard disponible)." -ForegroundColor DarkGray
+            }
+        } else {
+            Write-Host "  [INFO] Pour activer les niveaux avancés MXC (ProcessContainer), lancez une fois en administrateur : .local_tools\mxc\wxc-host-prep.exe" -ForegroundColor DarkGray
+        }
     }
 }
 

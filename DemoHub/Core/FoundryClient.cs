@@ -487,12 +487,15 @@ public sealed class FoundryClient : IDisposable
                 nameof(userPrompt));
         }
         int estimatedInputTokens = (systemPrompt.Length + userPrompt.Length) / 3;
-        if (estimatedInputTokens + maxTokens > 4150)
+        if (estimatedInputTokens > 3400)
         {
-            if (estimatedInputTokens < 3900)
-            {
-                maxTokens = Math.Max(200, 4150 - estimatedInputTokens);
-            }
+            var (clampedPrompt, safeTokens) = AutoClampContextForFoundry(systemPrompt, userPrompt, "NPUW_LLM_MAX_PROMPT_LEN: 4096", maxTokens);
+            userPrompt = clampedPrompt;
+            maxTokens = safeTokens;
+        }
+        else if (estimatedInputTokens + maxTokens > 4096)
+        {
+            maxTokens = Math.Max(200, 4096 - estimatedInputTokens - 40);
         }
 
         FoundryModel selectedModel =
@@ -542,12 +545,15 @@ public sealed class FoundryClient : IDisposable
                 nameof(onChunkReceived));
         }
         int estimatedInputTokens = (systemPrompt.Length + userPrompt.Length) / 3;
-        if (estimatedInputTokens + maxTokens > 4150)
+        if (estimatedInputTokens > 3400)
         {
-            if (estimatedInputTokens < 3900)
-            {
-                maxTokens = Math.Max(200, 4150 - estimatedInputTokens);
-            }
+            var (clampedPrompt, safeTokens) = AutoClampContextForFoundry(systemPrompt, userPrompt, "NPUW_LLM_MAX_PROMPT_LEN: 4096", maxTokens);
+            userPrompt = clampedPrompt;
+            maxTokens = safeTokens;
+        }
+        else if (estimatedInputTokens + maxTokens > 4096)
+        {
+            maxTokens = Math.Max(200, 4096 - estimatedInputTokens - 40);
         }
 
         FoundryModel selectedModel =
@@ -730,7 +736,7 @@ public sealed class FoundryClient : IDisposable
         string errorDetails,
         int requestedMaxTokens)
     {
-        int maxContext = 4224;
+        int maxContext = 4096;
         int inputTokens = (systemPrompt.Length + userPrompt.Length) / 3;
 
         try
@@ -749,23 +755,37 @@ public sealed class FoundryClient : IDisposable
                     maxContext = parsedMaxContext;
                 }
             }
+            else
+            {
+                var npuMatch = System.Text.RegularExpressions.Regex.Match(
+                    errorDetails,
+                    @"NPUW_LLM_MAX_PROMPT_LEN[\\""\s:]+(\d+)",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (npuMatch.Success && int.TryParse(npuMatch.Groups[1].Value, out int npuMax) && npuMax > 1000)
+                {
+                    maxContext = npuMax;
+                }
+            }
         }
         catch { }
 
-        // If the input prompt alone consumes almost all context (leaving < 350 tokens for output)
-        if (inputTokens > maxContext - 350)
+        // Si la limite NPU (4096) ou le contexte maximal est dépassé
+        if (inputTokens > maxContext - 500 ||
+            errorDetails.Contains("NPUW_LLM_MAX_PROMPT_LEN", StringComparison.OrdinalIgnoreCase) ||
+            errorDetails.Contains("longer than configured", StringComparison.OrdinalIgnoreCase) ||
+            errorDetails.Contains("shorten the prompt", StringComparison.OrdinalIgnoreCase))
         {
+            // Troncature sécurisée pour tenir confortablement sous la limite NPU (~2500 tokens = ~7500 chars)
             int targetChars = Math.Min(userPrompt.Length, 7500);
-            int half = (targetChars - 120) / 2;
+            int half = (targetChars - 180) / 2;
             string head = userPrompt.Substring(0, Math.Min(half, userPrompt.Length));
             string tail = userPrompt.Substring(Math.Max(0, userPrompt.Length - half));
-            string truncated = head + "\n\n[... Troncature automatique : contexte condensé pour respecter la limite du modèle ...]\n\n" + tail;
+            string truncated = head + "\n\n[... Contexte automatiquement condensé pour respecter la limite matérielle NPU (4096 tokens) ...]\n\n" + tail;
 
-            return (truncated, 500);
+            return (truncated, Math.Min(requestedMaxTokens, 500));
         }
 
-        // Input fits, but input + maxTokens exceeded context length
-        int safeTokens = Math.Clamp(maxContext - inputTokens - 40, 150, requestedMaxTokens);
+        int safeTokens = Math.Clamp(maxContext - inputTokens - 50, 150, requestedMaxTokens);
         return (userPrompt, safeTokens);
     }
 
@@ -900,7 +920,10 @@ public sealed class FoundryClient : IDisposable
 
                 if (!isRetry && (responseJson.Contains("maximum context length", StringComparison.OrdinalIgnoreCase) ||
                                  responseJson.Contains("exceeds the model's", StringComparison.OrdinalIgnoreCase) ||
-                                 responseJson.Contains("shorten your input", StringComparison.OrdinalIgnoreCase)))
+                                 responseJson.Contains("shorten your input", StringComparison.OrdinalIgnoreCase) ||
+                                 responseJson.Contains("NPUW_LLM_MAX_PROMPT_LEN", StringComparison.OrdinalIgnoreCase) ||
+                                 responseJson.Contains("shorten the prompt", StringComparison.OrdinalIgnoreCase) ||
+                                 responseJson.Contains("longer than configured", StringComparison.OrdinalIgnoreCase)))
                 {
                     var (adjustedPrompt, safeTokens) = AutoClampContextForFoundry(systemPrompt, userPrompt, responseJson, maxTokens);
                     return await AskAsync(model, systemPrompt, adjustedPrompt, temperature, safeTokens, cancellationToken, isRetry: true);
@@ -1143,7 +1166,10 @@ public sealed class FoundryClient : IDisposable
 
                 if (!isRetry && (errorBody.Contains("maximum context length", StringComparison.OrdinalIgnoreCase) ||
                                  errorBody.Contains("exceeds the model's", StringComparison.OrdinalIgnoreCase) ||
-                                 errorBody.Contains("shorten your input", StringComparison.OrdinalIgnoreCase)))
+                                 errorBody.Contains("shorten your input", StringComparison.OrdinalIgnoreCase) ||
+                                 errorBody.Contains("NPUW_LLM_MAX_PROMPT_LEN", StringComparison.OrdinalIgnoreCase) ||
+                                 errorBody.Contains("shorten the prompt", StringComparison.OrdinalIgnoreCase) ||
+                                 errorBody.Contains("longer than configured", StringComparison.OrdinalIgnoreCase)))
                 {
                     var (adjustedPrompt, safeTokens) = AutoClampContextForFoundry(systemPrompt, userPrompt, errorBody, maxTokens);
                     return await AskStreamingAsync(model, systemPrompt, adjustedPrompt, onChunkReceived, temperature, safeTokens, cancellationToken, isRetry: true);
@@ -1219,7 +1245,7 @@ public sealed class FoundryClient : IDisposable
                     }
 
                     throw new FoundryClientException(
-                        $"Le modèle local '{model.Id}' n'a pas pu démarrer dans Microsoft Foundry Local (flux interrompu avant le premier jeton).\n" +
+                        $"Le modèle local '{model.Id}' n'a pas pu démarrer dans Microsoft Foundry Local (flux interrompu avant le premier token).\n" +
                         "Le modèle n'était probablement pas encore chargé en mémoire ou en cours d'allocation NPU/GPU.\n" +
                         "💡 Si le problème persiste, basculez sur un autre accélérateur dans la barre supérieure.",
                         ex);

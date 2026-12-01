@@ -39,6 +39,11 @@ public sealed class HardwareTelemetryService : IDisposable
     private HardwareSnapshot _latestSnapshot = new();
     private bool _disposed;
 
+    /// <summary>
+    /// Instance partagée singleton pour la télémétrie matérielle globale et les indicateurs UI.
+    /// </summary>
+    public static HardwareTelemetryService Instance { get; } = new();
+
     public HardwareTelemetryService()
     {
         Start(TimeSpan.FromSeconds(1));
@@ -491,7 +496,11 @@ public sealed class HardwareTelemetryService : IDisposable
                         }
                     }
 
-                    if (isNpu || name.Contains("engtype_Neural", StringComparison.OrdinalIgnoreCase))
+                    if (isNpu || 
+                        name.Contains("engtype_Neural", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("npu", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("vpux", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("mcdm", StringComparison.OrdinalIgnoreCase))
                     {
                         npuTotal += util;
                     }
