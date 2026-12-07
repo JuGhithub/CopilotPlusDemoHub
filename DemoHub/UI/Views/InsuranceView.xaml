@@ -1,238 +1,346 @@
 <UserControl x:Class="CopilotPlusDemoHub.UI.Views.InsuranceView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid Margin="24">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+
+    <UserControl.Resources>
+        <Style x:Key="InsChipButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#162032" />
+            <Setter Property="BorderBrush" Value="#334155" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#CBD5E1" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="9,5" />
+            <Setter Property="Margin" Value="0,0,6,5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bdr" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bdr" Property="Background" Value="#1E3A5F" />
+                                <Setter TargetName="bdr" Property="BorderBrush" Value="{StaticResource CopilotCyanBrush}" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="InsCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#CBD5E1" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Margin" Value="0,0,12,4" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+
+        <Style x:Key="InsTabRadioStyle" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#94A3B8" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="tabBdr" Background="#0F172A" BorderBrush="#334155" BorderThickness="1"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="tabBdr" Property="Background" Value="#0C4A6E" />
+                                <Setter TargetName="tabBdr" Property="BorderBrush" Value="{StaticResource CopilotCyanBrush}" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="tabBdr" Property="BorderBrush" Value="{StaticResource CopilotCyanBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- View Header -->
-        <Grid Grid.Row="0" Margin="0,0,0,20">
+        <!-- HEADER BAR -->
+        <Grid Grid.Row="0" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-
             <StackPanel Grid.Column="0">
-                <TextBlock x:Name="LblInsuranceTitle" Text="ASSISTANT QUALIFICATION DE SINISTRES (ASSURANCE)"
-                           FontSize="20" FontWeight="Bold"
-                           Foreground="{StaticResource TextPrimaryBrush}" />
-                <TextBlock x:Name="LblInsuranceSub" Text="Traitement confidentiel des données personnelles • Estimation des responsabilités • Détection de fraude"
-                           FontSize="13" Margin="0,4,0,0"
-                           Foreground="{StaticResource TextSecondaryBrush}" />
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="LblHeaderTitle" Text="POSTE GESTIONNAIRE SINISTRES • JULIEN ASSURANCES"
+                               FontSize="19" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" />
+                    <Border Background="#064E3B" BorderBrush="#10B981" BorderThickness="1" CornerRadius="10"
+                            Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="LblHeaderCorpusTag" Text="JA-OPS-2026-V1 • FICTIF"
+                                   FontSize="10" FontWeight="Bold" Foreground="#34D399" />
+                    </Border>
+                </StackPanel>
+                <TextBlock x:Name="LblHeaderSub"
+                           Text="IA Locale sur Copilot+ PC (NPU/GPU/CPU) • Dégâts des eaux, Auto &amp; Habitation • Moteur de règles déterministe + Phi-4 local"
+                           FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" />
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Border x:Name="BadgeModelContainer" Background="#162238" BorderBrush="{StaticResource CopilotBlueBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,10,0" VerticalAlignment="Center" ToolTip="Modèles d'Intelligence Artificielle exécutés localement">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="🧠" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
-                        <TextBlock x:Name="TxtModelBadge" Text="Modèles : YOLOv8 (Vision) + Phi-4-mini (Chiffrage)" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource CopilotCyanBrush}" VerticalAlignment="Center" />
-                    </StackPanel>
+                <Border Background="#0F172A" BorderBrush="#10B981" BorderThickness="1" CornerRadius="6"
+                        Padding="9,5" Margin="0,0,8,0">
+                    <TextBlock x:Name="LblLocalBadge" Text="🔒 100% Local • RGPD A07"
+                               FontSize="11" FontWeight="SemiBold" Foreground="#34D399" />
                 </Border>
-                <Button x:Name="BtnDocHelp" Style="{StaticResource ModernButtonStyle}"
-                        Background="#1E293B" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1"
-                        Height="32" Padding="12,0" VerticalAlignment="Center"
-                        ToolTip="Documentation &amp; Guide de démonstration (FR / EN)" Click="BtnDocHelp_Click">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="❓" FontSize="12" Margin="0,0,6,0" />
-                        <TextBlock x:Name="TxtDocHelp" Text="Guide &amp; Doc" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource CopilotCyanBrush}" />
-                    </StackPanel>
+                <Button x:Name="BtnViewReferentiel" Click="BtnViewReferentiel_Click"
+                        Background="#172554" BorderBrush="#38BDF8" BorderThickness="1"
+                        Foreground="#38BDF8" FontSize="11" FontWeight="SemiBold"
+                        Padding="10,6" Margin="0,0,8,0" Cursor="Hand">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="bdr" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="bdr" Property="Background" Value="#1E3A8A" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <TextBlock x:Name="TxtBtnReferentiel" Text="📄 Référentiel Contrat" />
+                </Button>
+                <Button x:Name="BtnDocHelp" Click="BtnDocHelp_Click"
+                        Background="#1E293B" BorderBrush="#334155" BorderThickness="1"
+                        Foreground="#CBD5E1" FontSize="11" FontWeight="SemiBold"
+                        Padding="10,6" Cursor="Hand">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="bdr" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="bdr" Property="BorderBrush" Value="{StaticResource CopilotCyanBrush}" />
+                                    <Setter Property="Foreground" Value="White" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <TextBlock x:Name="TxtDocHelpLabel" Text="? Guide" />
                 </Button>
             </StackPanel>
         </Grid>
 
-        <!-- Two Columns Layout -->
+        <!-- MAIN 2-COLUMN WORKSPACE -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="420" />
-                <ColumnDefinition Width="20" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="1.05*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="1.25*" />
             </Grid.ColumnDefinitions>
 
-            <!-- Left: Claim Card -->
-            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+            <!-- LEFT PANEL: DOSSIER SINISTRE & CONTRAT -->
+            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Padding="14">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
                         <StackPanel>
-                            <TextBlock x:Name="LblCardClaim" Text="DOSSIER DE SINISTRE CHARGÉ"
-                                       FontSize="13" FontWeight="Bold"
-                                       Foreground="{StaticResource CopilotCyanBrush}"
-                                       Margin="0,0,0,12" />
+                            <!-- 1. SCENARIOS PRETS A L'EMPLOI -->
+                            <Grid Margin="0,0,0,6">
+                                <TextBlock x:Name="LblPresetSection" Text="1. CAS D'USAGE PRÊTS À L'EMPLOI (DÉMO ASSUREUR)"
+                                           FontSize="11" FontWeight="Bold" Foreground="{StaticResource CopilotCyanBrush}" />
+                                <Button x:Name="BtnFreeCase" Click="BtnFreeCase_Click" HorizontalAlignment="Right"
+                                        Background="Transparent" BorderThickness="0" Foreground="#38BDF8"
+                                        FontSize="11" FontWeight="SemiBold" Cursor="Hand" Content="✍️ Nouveau cas libre" />
+                            </Grid>
 
-                            <!-- Header Claim Info -->
-                            <Border Background="#0F172A" CornerRadius="6" Padding="12,10" Margin="0,0,0,12">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock x:Name="LblClaimHeader" Text="📁 Sinistre N° SIN-2026-8942" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12" />
-                                        <TextBlock x:Name="LblClaimInsured" Text="Assuré : Marc DUPONT • Police : POL-992384" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Margin="0,2,0,0" />
-                                        <TextBlock x:Name="LblClaimVehicle" Text="Véhicule : Modèle SUV compact (2024) - Imm. GE-482-TX" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Margin="0,2,0,0" />
-                                    </StackPanel>
-                                    <Button Grid.Column="1" x:Name="BtnViewSourceDoc" Style="{StaticResource ModernButtonStyle}"
-                                            Background="#162238" BorderBrush="{StaticResource CopilotCyanBrush}" BorderThickness="1"
-                                            Height="28" Padding="10,0" Margin="8,0,0,0" Click="BtnViewSourceDoc_Click"
-                                            ToolTip="Consulter la déclaration officielle et le constat amiable complet (JSON)">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="📄" FontSize="11" Margin="0,0,5,0" />
-                                            <TextBlock x:Name="TxtBtnViewSourceDoc" Text="Dossier Source" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource CopilotCyanBrush}" />
-                                        </StackPanel>
-                                    </Button>
-                                </Grid>
-                            </Border>
+                            <ComboBox x:Name="CmbScenarioPreset" SelectionChanged="CmbScenarioPreset_SelectionChanged"
+                                      FontSize="12" Height="32" Margin="0,0,0,7" />
 
-                            <!-- Photo Damage Section -->
-                            <Border Background="#0F172A" CornerRadius="6" BorderBrush="#1E293B" BorderThickness="1" Padding="10" Margin="0,0,0,12">
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-
-                                    <!-- Photo Header -->
-                                    <Grid Grid.Row="0" Margin="0,0,0,8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="📸" FontSize="12" Margin="0,0,6,0" />
-                                            <TextBlock x:Name="LblPhotoHeader" Text="CONSTAT PHOTO / DOMMAGES" FontSize="11" FontWeight="Bold" Foreground="{StaticResource CopilotCyanBrush}" />
-                                        </StackPanel>
-                                        <Button Grid.Column="1" x:Name="BtnUploadPhoto" Style="{StaticResource ModernButtonStyle}"
-                                                Background="#1E293B" BorderBrush="{StaticResource CopilotCyanBrush}" BorderThickness="1"
-                                                Height="24" Padding="8,0" Click="BtnUploadPhoto_Click"
-                                                ToolTip="Uploader une photo personnalisée de véhicule ou de sinistre (.jpg, .png)">
-                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock Text="📂" FontSize="10" Margin="0,0,4,0" />
-                                                <TextBlock x:Name="TxtBtnUploadPhoto" Text="Importer..." FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-                                            </StackPanel>
-                                        </Button>
-                                    </Grid>
-
-                                    <!-- Preview Image -->
-                                    <Grid Grid.Row="1" Margin="0,0,0,8" Height="110" x:Name="GridPhotoPreview">
-                                        <Border Background="#020617" CornerRadius="4" BorderBrush="#334155" BorderThickness="1" ClipToBounds="True">
-                                            <Grid>
-                                                <Image x:Name="ImgPhotoPreview" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                <Border VerticalAlignment="Bottom" Background="#D90F172A" Padding="8,4">
-                                                    <StackPanel>
-                                                        <TextBlock x:Name="TxtPhotoTitle" Text="Photo 1 : Choc Arrière SUV" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock x:Name="TxtPhotoSub" Text="Impact direct droit, pare-chocs fendu, capteurs ADAS délogés" FontSize="9" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
-                                                    </StackPanel>
-                                                </Border>
-                                            </Grid>
-                                        </Border>
-                                    </Grid>
-
-                                    <!-- Photo Choice Buttons -->
-                                    <WrapPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center">
-                                        <Button x:Name="BtnSamplePhoto1" Style="{StaticResource ModernButtonStyle}"
-                                                Background="#1E293B" BorderBrush="{StaticResource CopilotCyanBrush}" BorderThickness="1"
-                                                Height="24" Padding="6,0" Margin="2,2" Click="BtnSamplePhoto1_Click">
-                                            <TextBlock x:Name="TxtSamplePhoto1" Text="Ex. 1 (Choc arrière)" FontSize="10" Foreground="{StaticResource TextPrimaryBrush}" />
-                                        </Button>
-                                        <Button x:Name="BtnSamplePhoto2" Style="{StaticResource ModernButtonStyle}"
-                                                Background="#162032" BorderBrush="#334155" BorderThickness="1"
-                                                Height="24" Padding="6,0" Margin="2,2" Click="BtnSamplePhoto2_Click">
-                                            <TextBlock x:Name="TxtSamplePhoto2" Text="Ex. 2 (Radar ADAS)" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" />
-                                        </Button>
-                                        <Button x:Name="BtnRemovePhoto" Style="{StaticResource ModernButtonStyle}"
-                                                Background="#162032" BorderBrush="#334155" BorderThickness="1"
-                                                Height="24" Padding="6,0" Margin="2,2" Click="BtnRemovePhoto_Click"
-                                                ToolTip="Désactiver l'analyse photo pour ce test">
-                                            <TextBlock x:Name="TxtRemovePhoto" Text="❌ Sans photo" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" />
-                                        </Button>
-                                    </WrapPanel>
-                                </Grid>
-                            </Border>
-
-                            <!-- Circumstances -->
-                            <TextBlock x:Name="LblCircumstancesLabel" Text="Circonstances déclarées"
-                                       FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
-                                       Margin="0,0,0,4" />
-                            <TextBox x:Name="TxtCircumstances"
-                                     Text="Véhicule assuré à l'arrêt complet à un feu de signalisation rouge sur l'avenue de la République. Le véhicule tiers (Fourgonnette d'une entreprise du secteur de la livraison, conducteur M. Martin) est venu percuter avec violence l'arrière du véhicule assuré sans laisser de traces de freinage."
-                                     TextWrapping="Wrap" AcceptsReturn="True" Height="65"
-                                     VerticalScrollBarVisibility="Auto"
-                                     Background="{StaticResource InputBgBrush}"
-                                     Foreground="{StaticResource TextPrimaryBrush}"
-                                     BorderBrush="{StaticResource CardBorderBrush}"
-                                     Padding="10,6" Margin="0,0,0,10" />
-
-                            <!-- Quick Question Chips -->
-                            <TextBlock x:Name="LblQuickQuestions" Text="Questions rapides pour la démo :"
-                                       FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
                             <WrapPanel Margin="0,0,0,10">
-                                <Button x:Name="BtnChipIrsa" Style="{StaticResource ModernButtonStyle}"
-                                        Background="#162238" BorderBrush="{StaticResource CopilotCyanBrush}" BorderThickness="1"
-                                        Height="24" Padding="6,0" Margin="0,2,4,2" Click="BtnChipIrsa_Click"
-                                        ToolTip="Établir les responsabilités et recours conventionnels IRSA">
-                                    <TextBlock x:Name="TxtChipIrsa" Text="⚖️ Recours IRSA" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource CopilotCyanBrush}" />
-                                </Button>
-                                <Button x:Name="BtnChipPhotos" Style="{StaticResource ModernButtonStyle}"
-                                        Background="#162238" BorderBrush="{StaticResource CopilotCyanBrush}" BorderThickness="1"
-                                        Height="24" Padding="6,0" Margin="0,2,4,2" Click="BtnChipPhotos_Click"
-                                        ToolTip="Confronter la déclaration écrite aux preuves visuelles constatées sur les photos">
-                                    <TextBlock x:Name="TxtChipPhotos" Text="📸 Audit Photos vs Déclaration" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource CopilotCyanBrush}" />
-                                </Button>
-                                <Button x:Name="BtnChipAdas" Style="{StaticResource ModernButtonStyle}"
-                                        Background="#162238" BorderBrush="{StaticResource CopilotCyanBrush}" BorderThickness="1"
-                                        Height="24" Padding="6,0" Margin="0,2,4,2" Click="BtnChipAdas_Click"
-                                        ToolTip="Évaluer les dommages sur les radars ADAS et obligations de recalibrage">
-                                    <TextBlock x:Name="TxtChipAdas" Text="📡 Capteurs &amp; ADAS" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource CopilotCyanBrush}" />
-                                </Button>
-                                <Button x:Name="BtnChipCost" Style="{StaticResource ModernButtonStyle}"
-                                        Background="#162238" BorderBrush="{StaticResource CopilotCyanBrush}" BorderThickness="1"
-                                        Height="24" Padding="6,0" Margin="0,2,4,2" Click="BtnChipCost_Click"
-                                        ToolTip="Estimer le chiffrage prévisionnel et mesures d'indemnisation">
-                                    <TextBlock x:Name="TxtChipCost" Text="💶 Chiffrage &amp; Recours" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource CopilotCyanBrush}" />
-                                </Button>
+                                <Button x:Name="BtnQuickS031" Style="{StaticResource InsChipButtonStyle}" Tag="S031" Click="BtnQuickPreset_Click" Content="💧 Fuite &amp; Parquet" />
+                                <Button x:Name="BtnQuickS058" Style="{StaticResource InsChipButtonStyle}" Tag="S058" Click="BtnQuickPreset_Click" Content="💧 Voisin impacté" />
+                                <Button x:Name="BtnQuickS001" Style="{StaticResource InsChipButtonStyle}" Tag="S001" Click="BtnQuickPreset_Click" Content="🚗 Choc SUV (Premium)" />
+                                <Button x:Name="BtnQuickS002" Style="{StaticResource InsChipButtonStyle}" Tag="S002" Click="BtnQuickPreset_Click" Content="🚗 Choc seul (Base)" />
+                                <Button x:Name="BtnQuickS045" Style="{StaticResource InsChipButtonStyle}" Tag="S045" Click="BtnQuickPreset_Click" Content="🏠 Surtension 4 200 €" />
+                                <Button x:Name="BtnQuickS054" Style="{StaticResource InsChipButtonStyle}" Tag="S054" Click="BtnQuickPreset_Click" Content="🏠 Bijou non déclaré" />
                             </WrapPanel>
 
-                            <!-- Instruction -->
-                            <TextBlock x:Name="LblInstructionLabel" Text="Instruction pour l'IA"
-                                       FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
-                                       Margin="0,0,0,4" />
+                            <!-- 2. PARAMETRES CONTRAT INTERACTIFS -->
+                            <Border Background="#0F172A" BorderBrush="#26354D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock x:Name="LblContractSection" Text="2. CONTRAT &amp; PARAMÈTRES (MODIFIABLES EN DIRECT)"
+                                               FontSize="10" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,8" />
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="0.9*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="1.2*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock x:Name="LblProduct" Text="Produit" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,3" />
+                                            <ComboBox x:Name="CmbProduct" SelectionChanged="ContractParam_Changed" FontSize="11.5" Height="28" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock x:Name="LblFormula" Text="Formule souscrite" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,3" />
+                                            <ComboBox x:Name="CmbFormula" SelectionChanged="ContractParam_Changed" FontSize="11.5" Height="28" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="1.2*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock x:Name="LblAmount" Text="Montant devis (€)" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,3" />
+                                            <TextBox x:Name="TxtClaimedAmount" TextChanged="ContractText_Changed"
+                                                     Background="#162032" Foreground="White" BorderBrush="#334155"
+                                                     Padding="7,4" FontSize="12" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock x:Name="LblFurnitureAge" Text="Âge mobilier (ans)" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,3" />
+                                            <TextBox x:Name="TxtFurnitureAge" TextChanged="ContractText_Changed"
+                                                     Background="#162032" Foreground="White" BorderBrush="#334155"
+                                                     Padding="7,4" FontSize="12" ToolTip="Optionnel — Applique la vétusté C12 (10%/an, max 60%)" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" VerticalAlignment="Bottom" Margin="0,0,0,2">
+                                            <CheckBox x:Name="ChkBeforeEffectiveDate" Style="{StaticResource InsCheckBoxStyle}"
+                                                      Checked="ContractCheck_Changed" Unchecked="ContractCheck_Changed"
+                                                      Content="Avant date d'effet (A02)" Foreground="#FCA5A5" Margin="0" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <WrapPanel x:Name="PanelOptions">
+                                        <CheckBox x:Name="ChkOptContenuAuto" Style="{StaticResource InsCheckBoxStyle}" Checked="ContractCheck_Changed" Unchecked="ContractCheck_Changed" Content="Option Contenu Auto (1 500 €)" />
+                                        <CheckBox x:Name="ChkOptPanne" Style="{StaticResource InsCheckBoxStyle}" Checked="ContractCheck_Changed" Unchecked="ContractCheck_Changed" Content="Option Panne 0 km" />
+                                        <CheckBox x:Name="ChkOptValeurMajoree" Style="{StaticResource InsCheckBoxStyle}" Checked="ContractCheck_Changed" Unchecked="ContractCheck_Changed" Content="Option Valeur Majorée (+15%)" />
+                                        <CheckBox x:Name="ChkOptHebergement" Style="{StaticResource InsCheckBoxStyle}" Checked="ContractCheck_Changed" Unchecked="ContractCheck_Changed" Content="Option Hébergement (70 €/n)" />
+                                        <CheckBox x:Name="ChkOptValeurANeuf" Style="{StaticResource InsCheckBoxStyle}" Checked="ContractCheck_Changed" Unchecked="ContractCheck_Changed" Content="Option Valeur à Neuf" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 3. PHOTO UPLOAD / DRAG-AND-DROP & CONSTAT VISUEL -->
+                            <Border x:Name="BorderPhotoDropZone" Background="#0F172A" BorderBrush="#334155" BorderThickness="1"
+                                    CornerRadius="8" Padding="10" Margin="0,0,0,10" AllowDrop="True"
+                                    DragOver="PhotoDropZone_DragOver" Drop="PhotoDropZone_Drop">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,7">
+                                        <TextBlock x:Name="LblPhotoSection" Text="3. PREUVE PHOTOGRAPHIQUE (GLISSER-DÉPOSER OU IMPORTER)"
+                                                   FontSize="10" FontWeight="Bold" Foreground="{StaticResource CopilotCyanBrush}" VerticalAlignment="Center" />
+                                        <Button x:Name="BtnUploadPhoto" Click="BtnUploadPhoto_Click" HorizontalAlignment="Right"
+                                                Background="#0284C7" Foreground="White" BorderThickness="0"
+                                                FontSize="11" FontWeight="SemiBold" Padding="9,4" Cursor="Hand">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <TextBlock x:Name="TxtUploadPhoto" Text="📁 Importer photo..." />
+                                        </Button>
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="92" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Background="#020617" BorderBrush="#334155" BorderThickness="1"
+                                                CornerRadius="6" Height="66" ClipToBounds="True">
+                                            <Grid>
+                                                <TextBlock x:Name="TxtNoPhotoIcon" Text="📷" FontSize="20" HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center" Foreground="#475569" />
+                                                <Image x:Name="ImgPhotoPreview" Stretch="UniformToFill" />
+                                            </Grid>
+                                        </Border>
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                            <TextBlock x:Name="TxtPhotoTitle" Text="Aucune photo sélectionnée"
+                                                       FontSize="11.5" FontWeight="SemiBold" Foreground="White" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="TxtPhotoSub" Text="Glissez une photo de sinistre ici ou choisissez un exemple ci-dessous."
+                                                       FontSize="10.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <WrapPanel>
+                                        <Button x:Name="BtnPhotoWater" Style="{StaticResource InsChipButtonStyle}" Tag="degat_des_eaux_parquet.jpg" Click="BtnSamplePhoto_Click" Content="💧 Parquet" />
+                                        <Button x:Name="BtnPhotoGlass" Style="{StaticResource InsChipButtonStyle}" Tag="baie_vitree_brisee.jpg" Click="BtnSamplePhoto_Click" Content="🏠 Baie vitrée" />
+                                        <Button x:Name="BtnPhotoSuv" Style="{StaticResource InsChipButtonStyle}" Tag="choc_arriere_suv.jpg" Click="BtnSamplePhoto_Click" Content="🚗 Choc SUV" />
+                                        <Button x:Name="BtnPhotoAdas" Style="{StaticResource InsChipButtonStyle}" Tag="capteur_radar_adas.jpg" Click="BtnSamplePhoto_Click" Content="🚗 Radar ADAS" />
+                                        <Button x:Name="BtnRemovePhoto" Style="{StaticResource InsChipButtonStyle}" Click="BtnRemovePhoto_Click" Content="✕ Sans photo" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 4. CIRCONSTANCES & QUESTION GESTIONNAIRE -->
+                            <TextBlock x:Name="LblCircumstances" Text="4. CIRCONSTANCES DU SINISTRE (DÉCLARATION)"
+                                       FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="TxtCircumstances" TextChanged="ContractText_Changed"
+                                     Background="{StaticResource InputBgBrush}" Foreground="White"
+                                     BorderBrush="{StaticResource CardBorderBrush}" Padding="9,7" FontSize="12"
+                                     TextWrapping="Wrap" AcceptsReturn="True" Height="66"
+                                     VerticalScrollBarVisibility="Auto" Margin="0,0,0,8" />
+
+                            <TextBlock x:Name="LblQuestion" Text="5. QUESTION / INSTRUCTION POUR L'ASSISTANT IA LOCAL"
+                                       FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
                             <TextBox x:Name="TxtInstruction"
-                                     Text="Qualifier ce sinistre : établir les responsabilités conventionnelles (IRSA), estimer les dommages collatéraux ADAS et dresser le plan d'action d'indemnisation."
-                                     TextWrapping="Wrap" AcceptsReturn="True" Height="50"
-                                     VerticalScrollBarVisibility="Auto"
-                                     Background="{StaticResource InputBgBrush}"
-                                     Foreground="{StaticResource TextPrimaryBrush}"
-                                     BorderBrush="{StaticResource CardBorderBrush}"
-                                     Padding="10,6" />
+                                     Background="{StaticResource InputBgBrush}" Foreground="White"
+                                     BorderBrush="{StaticResource CardBorderBrush}" Padding="9,6" FontSize="12"
+                                     TextWrapping="Wrap" Height="44" VerticalScrollBarVisibility="Auto" Margin="0,0,0,6" />
+
+                            <WrapPanel Margin="0,0,0,4">
+                                <Button x:Name="BtnChipCovered" Style="{StaticResource InsChipButtonStyle}" Click="BtnQuickQuestion_Click"
+                                        Tag="COVERED" Content="✅ Couvert ou non ?" />
+                                <Button x:Name="BtnChipDocs" Style="{StaticResource InsChipButtonStyle}" Click="BtnQuickQuestion_Click"
+                                        Tag="DOCS" Content="📋 Pièces &amp; Suite" />
+                                <Button x:Name="BtnChipCalc" Style="{StaticResource InsChipButtonStyle}" Click="BtnQuickQuestion_Click"
+                                        Tag="CALC" Content="💶 Calcul &amp; Franchise" />
+                                <Button x:Name="BtnChipClient" Style="{StaticResource InsChipButtonStyle}" Click="BtnQuickQuestion_Click"
+                                        Tag="CLIENT" Content="✉️ Message client (D09)" />
+                            </WrapPanel>
                         </StackPanel>
                     </ScrollViewer>
 
-                    <!-- Bottom Action Button & Status -->
-                    <StackPanel Grid.Row="1" Margin="0,10,0,0">
-                        <Button x:Name="BtnRun"
-                                Content="▶ Qualifier le sinistre (IA Locale)"
-                                Style="{StaticResource ModernButtonStyle}"
-                                Height="40"
-                                Click="BtnRun_Click" />
-
-                        <ProgressBar x:Name="PrgBusy"
-                                     IsIndeterminate="True"
-                                     Height="3"
-                                     Margin="0,6,0,0"
-                                     Visibility="Collapsed" />
-                    </StackPanel>
+                    <!-- ACTION BUTTON -->
+                    <Button Grid.Row="1" x:Name="BtnRun" Style="{StaticResource ModernButtonStyle}"
+                            Click="BtnRun_Click" Margin="0,10,0,0" Padding="14,11">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <TextBlock x:Name="TxtBtnRun" Text="▶ Qualifier le Sinistre en Local (Moteur Règles + Phi-4)" FontSize="13" FontWeight="Bold" />
+                        </StackPanel>
+                    </Button>
                 </Grid>
             </Border>
 
-            <!-- Right: Qualification Output Card -->
-            <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+            <!-- RIGHT PANEL: VERDICT DETERMINISTE + SYNTHESE IA LOCALE -->
+            <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Padding="14">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -242,96 +350,208 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <!-- Header -->
-                    <StackPanel Grid.Row="0">
-                        <TextBlock x:Name="LblGuidanceTitle" Text="RAPPORT DE QUALIFICATION &amp; DÉCISION DE RECOURS"
-                                   FontSize="13" FontWeight="Bold"
-                                   Foreground="{StaticResource CopilotCyanBrush}" />
-                    </StackPanel>
+                    <!-- A. VERDICT DETERMINISTE METIER (INSTANTANE) -->
+                    <Border Grid.Row="0" Background="#0F172A" BorderBrush="#26354D" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="BorderVerdictBadge" Grid.Column="0" Background="#064E3B" BorderBrush="#10B981"
+                                        BorderThickness="1" CornerRadius="6" Padding="10,4" Margin="0,0,10,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtVerdictStatus" Text="✅ PRIS EN CHARGE (simulation)"
+                                               FontSize="12" FontWeight="Bold" Foreground="#34D399" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtVerdictEvent" Text="Dégât des eaux privatif — Fuite soudaine intérieure (C03)"
+                                               FontSize="12" FontWeight="SemiBold" Foreground="White" TextTrimming="CharacterEllipsis" />
+                                    <WrapPanel x:Name="PanelClauses" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Grid>
 
-                    <!-- Telemetry KPI Bar -->
-                    <Border Grid.Row="1" Background="#0F172A" CornerRadius="6" Padding="12,8" Margin="0,10,0,8">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="105" />
-                                <ColumnDefinition Width="135" />
-                                <ColumnDefinition Width="110" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
+                            <!-- ALERTE URGENCE SECURITE D07 -->
+                            <Border x:Name="BorderSafetyBanner" Visibility="Collapsed" Background="#451A03" BorderBrush="#F59E0B"
+                                    BorderThickness="1" CornerRadius="6" Padding="8,5" Margin="0,0,0,6">
+                                <TextBlock x:Name="TxtSafetyBanner" FontSize="11" Foreground="#FDE68A" TextWrapping="Wrap" />
+                            </Border>
 
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock x:Name="LblLatencyHeader" Text="CHRONO / DURÉE" FontSize="10" Foreground="{StaticResource TextMutedBrush}" />
-                                <TextBlock x:Name="LblLatency" Text="-- ms" FontSize="13" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
-                            </StackPanel>
+                            <!-- ALERTE ESCALADE D08 -->
+                            <Border x:Name="BorderEscalationBanner" Visibility="Collapsed" Background="#312E81" BorderBrush="#818CF8"
+                                    BorderThickness="1" CornerRadius="6" Padding="8,5" Margin="0,0,0,6">
+                                <TextBlock x:Name="TxtEscalationBanner" FontSize="11" Foreground="#E0E7FF" TextWrapping="Wrap" />
+                            </Border>
 
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock x:Name="LblThroughputHeader" Text="DÉBIT TEMPS RÉEL" FontSize="10" Foreground="{StaticResource TextMutedBrush}" />
-                                <TextBlock x:Name="LblThroughput" Text="-- tok/s" FontSize="13" FontWeight="Bold" Foreground="{StaticResource CopilotCyanBrush}" />
-                            </StackPanel>
+                            <!-- BANDEAU CALCUL DETERMINISTE F03 -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="1.25*" />
+                                </Grid.ColumnDefinitions>
 
-                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                <TextBlock x:Name="LblTokensHeader" Text="TOKENS GÉNÉRÉS" FontSize="10" Foreground="{StaticResource TextMutedBrush}" />
-                                <TextBlock x:Name="LblTokens" Text="-- tok" FontSize="13" FontWeight="Bold" Foreground="{StaticResource NpuGreenBrush}" />
-                            </StackPanel>
+                                <Border Grid.Column="0" Background="#162032" CornerRadius="6" Padding="8,5">
+                                    <StackPanel>
+                                        <TextBlock x:Name="LblFinDeclaredHdr" Text="DÉCLARÉ" FontSize="9" Foreground="#94A3B8" />
+                                        <TextBlock x:Name="TxtFinDeclared" Text="2 300 €" FontSize="12" FontWeight="Bold" Foreground="White" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" Background="#162032" CornerRadius="6" Padding="8,5">
+                                    <StackPanel>
+                                        <TextBlock x:Name="LblFinCapHdr" Text="PLAFOND / VÉTUSTÉ" FontSize="9" Foreground="#94A3B8" />
+                                        <TextBlock x:Name="TxtFinCapVetuste" Text="25 000 €" FontSize="12" FontWeight="Bold" Foreground="#CBD5E1" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="4" Background="#162032" CornerRadius="6" Padding="8,5">
+                                    <StackPanel>
+                                        <TextBlock x:Name="LblFinDeductibleHdr" Text="FRANCHISE" FontSize="9" Foreground="#94A3B8" />
+                                        <TextBlock x:Name="TxtFinDeductible" Text="180 €" FontSize="12" FontWeight="Bold" Foreground="#FBBF24" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="6" Background="#0C4A6E" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="6" Padding="8,5">
+                                    <StackPanel>
+                                        <TextBlock x:Name="LblFinEstimateHdr" Text="ESTIMATION NETTE (F03)" FontSize="9" Foreground="#BAE6FD" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="TxtFinEstimate" Text="2 120 €" FontSize="13" FontWeight="Bold" Foreground="White" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
 
-                            <StackPanel Grid.Column="3" VerticalAlignment="Center">
-                                <TextBlock x:Name="LblComplianceHeader" Text="CONFORMITÉ RGPD" FontSize="10" Foreground="{StaticResource TextMutedBrush}" />
-                                <TextBlock x:Name="LblComplianceBadge" Text="🔒 100% Données sur l'appareil" FontSize="12" FontWeight="Bold" Foreground="{StaticResource NpuGreenBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Grid>
+                            <!-- PIECES & PROCHAINE ACTION -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.15*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Background="#0B1324" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="6" Padding="8,6">
+                                    <StackPanel>
+                                        <TextBlock x:Name="LblRequiredDocsHdr" Text="📋 PIÈCES NÉCESSAIRES (A03)" FontSize="9.5" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,3" />
+                                        <TextBlock x:Name="TxtRequiredDocs" FontSize="10.5" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="15" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="2" Background="#0B1324" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="6" Padding="8,6">
+                                    <StackPanel>
+                                        <TextBlock x:Name="LblNextStepHdr" Text="🎯 SUITE DES OPÉRATIONS" FontSize="9.5" FontWeight="Bold" Foreground="#34D399" Margin="0,0,0,2" />
+                                        <TextBlock x:Name="TxtNextActor" FontSize="10.5" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" />
+                                        <TextBlock x:Name="TxtNextAction" FontSize="10.5" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,2,0,4" LineHeight="15" />
+                                        <TextBlock x:Name="TxtHumanValidation" Text="⚠️ Validation humaine requise (D10)" FontSize="9.5" FontWeight="SemiBold" Foreground="#FBBF24" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
                     </Border>
 
-                    <!-- Live Pipeline & Reasoning Steps Tracker -->
-                    <Border Grid.Row="2" Background="#111B2E" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
+                    <!-- B. TELEMETRY & PIPELINE IA LOCALE -->
+                    <Border Grid.Row="1" Background="#0F172A" BorderBrush="#26354D" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,0,0,8">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock x:Name="LblLatencyHeader" Text="CHRONO" FontSize="9" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock x:Name="LblLatency" Text="-- ms" FontSize="12" FontWeight="Bold" Foreground="White" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock x:Name="LblThroughputHeader" Text="DÉBIT (NPU)" FontSize="9" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock x:Name="LblThroughput" Text="-- tok/s" FontSize="12" FontWeight="Bold" Foreground="{StaticResource CopilotCyanBrush}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock x:Name="LblTokensHeader" Text="TOKENS PRODUITS" FontSize="9" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock x:Name="LblTokens" Text="-- tok" FontSize="12" FontWeight="Bold" Foreground="White" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="3">
+                                    <TextBlock x:Name="LblPrivacyHeader" Text="EXÉCUTION" FontSize="9" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock x:Name="LblPrivacyValue" Text="🔒 100% LOCAL" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource NpuGreenBrush}" />
+                                </StackPanel>
+                            </Grid>
 
-                            <!-- Pipeline Steps Pills -->
-                            <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Border x:Name="PillStep1" Background="#1E293B" CornerRadius="4" Padding="7,3" Margin="0,0,5,0">
-                                    <TextBlock x:Name="TxtStep1" Text="1. Constat &amp; Photos" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                            <WrapPanel Margin="0,0,0,4">
+                                <Border x:Name="PillStep1" Background="#1E293B" CornerRadius="4" Padding="6,2" Margin="0,0,4,0">
+                                    <TextBlock x:Name="TxtStep1" Text="1. Photo &amp; Dossier" FontSize="9.5" Foreground="#64748B" FontWeight="SemiBold" />
                                 </Border>
-                                <TextBlock Text="›" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,5,0" VerticalAlignment="Center" FontSize="11" />
-                                <Border x:Name="PillStep2" Background="#1E293B" CornerRadius="4" Padding="7,3" Margin="0,0,5,0">
-                                    <TextBlock x:Name="TxtStep2" Text="2. Prefill Silicium" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                                <TextBlock Text="›" Foreground="#475569" FontSize="10" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                <Border x:Name="PillStep2" Background="#1E293B" CornerRadius="4" Padding="6,2" Margin="0,0,4,0">
+                                    <TextBlock x:Name="TxtStep2" Text="2. Règles &amp; RAG Clauses" FontSize="9.5" Foreground="#64748B" FontWeight="SemiBold" />
                                 </Border>
-                                <TextBlock Text="›" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,5,0" VerticalAlignment="Center" FontSize="11" />
-                                <Border x:Name="PillStep3" Background="#1E293B" CornerRadius="4" Padding="7,3" Margin="0,0,5,0">
-                                    <TextBlock x:Name="TxtStep3" Text="3. Qualification &amp; Recours" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                                <TextBlock Text="›" Foreground="#475569" FontSize="10" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                <Border x:Name="PillStep3" Background="#1E293B" CornerRadius="4" Padding="6,2" Margin="0,0,4,0">
+                                    <TextBlock x:Name="TxtStep3" Text="3. IA Locale (Phi-4)" FontSize="9.5" Foreground="#64748B" FontWeight="SemiBold" />
                                 </Border>
-                                <TextBlock Text="›" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,5,0" VerticalAlignment="Center" FontSize="11" />
-                                <Border x:Name="PillStep4" Background="#1E293B" CornerRadius="4" Padding="7,3">
-                                    <TextBlock x:Name="TxtStep4" Text="4. Dossier Qualifié" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                                <TextBlock Text="›" Foreground="#475569" FontSize="10" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                <Border x:Name="PillStep4" Background="#1E293B" CornerRadius="4" Padding="6,2">
+                                    <TextBlock x:Name="TxtStep4" Text="4. Audit Traçable (D10)" FontSize="9.5" Foreground="#64748B" FontWeight="SemiBold" />
                                 </Border>
-                            </StackPanel>
+                            </WrapPanel>
 
-                            <!-- Live Status Description -->
-                            <TextBlock Grid.Row="1" x:Name="LblLiveStatus"
-                                       Text="Prêt • En attente de lancement de la qualification de sinistre"
-                                       FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,6,0,0" />
-                        </Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="LblLiveStatus" Grid.Column="0"
+                                           Text="Prêt • Moteur de règles local évalué en temps réel. Cliquez sur « Qualifier en Local » pour la rédaction IA complète."
+                                           FontSize="10.5" Foreground="#94A3B8" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <ProgressBar x:Name="PrgBusy" Grid.Column="1" Width="76" Height="5" IsIndeterminate="True"
+                                             Foreground="{StaticResource CopilotCyanBrush}" Background="#1E293B"
+                                             Visibility="Collapsed" VerticalAlignment="Center" Margin="8,0,0,0" />
+                            </Grid>
+                        </StackPanel>
                     </Border>
 
-                    <!-- Streaming Output -->
-                    <ScrollViewer Grid.Row="3" x:Name="ScrollerOutput" VerticalScrollBarVisibility="Auto">
-                        <TextBox x:Name="TxtOutput"
-                                 IsReadOnly="True"
-                                 TextWrapping="Wrap"
-                                 Background="Transparent"
-                                 Foreground="{StaticResource TextPrimaryBrush}"
-                                 BorderThickness="0"
-                                 FontSize="13"
-                                 Text="Cliquez sur 'Qualifier le sinistre' pour lancer l'expertise locale..." />
-                    </ScrollViewer>
+                    <!-- C. OUTPUT MODE TABS -->
+                    <Grid Grid.Row="2" Margin="0,0,0,6">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="TabAiSynthesis" Style="{StaticResource InsTabRadioStyle}" GroupName="InsOutputTab"
+                                         IsChecked="True" Checked="OutputTab_Changed" Content="📝 Synthèse IA Locale" />
+                            <RadioButton x:Name="TabClientMessage" Style="{StaticResource InsTabRadioStyle}" GroupName="InsOutputTab"
+                                         Checked="OutputTab_Changed" Content="✉️ Message Client (D09)" />
+                            <RadioButton x:Name="TabAuditJson" Style="{StaticResource InsTabRadioStyle}" GroupName="InsOutputTab"
+                                         Checked="OutputTab_Changed" Content="{}{ } Audit JSON (p.114)" />
+                        </StackPanel>
+                        <Button x:Name="BtnCopyOutput" Click="BtnCopyOutput_Click" HorizontalAlignment="Right"
+                                Background="#1E293B" BorderBrush="#334155" BorderThickness="1"
+                                Foreground="#CBD5E1" FontSize="10.5" FontWeight="SemiBold" Padding="9,4" Cursor="Hand">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                            BorderThickness="1" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <TextBlock x:Name="TxtBtnCopy" Text="📋 Copier" />
+                        </Button>
+                    </Grid>
 
-                    <!-- Notice -->
-                    <Border Grid.Row="4" Background="#162033" CornerRadius="6" Padding="12,8" Margin="0,10,0,0">
-                        <TextBlock x:Name="LblNotice" Text="🛡️ Sécurité des données : Les noms, plaques d'immatriculation et déclarations personnelles ne transitent par aucun serveur externe."
-                                   FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
+                    <!-- D. OUTPUT STREAMING AREA -->
+                    <Border Grid.Row="3" Background="#0A101E" BorderBrush="#26354D" BorderThickness="1" CornerRadius="8" Padding="10">
+                        <ScrollViewer x:Name="ScrollerOutput" VerticalScrollBarVisibility="Auto">
+                            <TextBox x:Name="TxtOutput"
+                                     IsReadOnly="True"
+                                     BorderThickness="0"
+                                     Background="Transparent"
+                                     Foreground="#E2E8F0"
+                                     FontFamily="Segoe UI"
+                                     FontSize="12.5"
+                                     TextWrapping="Wrap"
+                                     AcceptsReturn="True"
+                                     VerticalScrollBarVisibility="Disabled" />
+                        </ScrollViewer>
                     </Border>
+
+                    <!-- E. FOOTER COMPLIANCE NOTICE -->
+                    <TextBlock Grid.Row="4" x:Name="LblFooterNotice" Margin="0,8,0,0" FontSize="10.5" Foreground="#94A3B8" TextWrapping="Wrap"
+                               Text="⚠️ Simulation métier fictive Julien Assurances (JA-OPS-2026-V1) • Calculs déterministes locaux + IA générative 100 % on-device (RGPD A07) • Aucune décision définitive ni règlement automatique (D10)." />
                 </Grid>
             </Border>
         </Grid>
