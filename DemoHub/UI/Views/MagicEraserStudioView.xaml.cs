@@ -38,11 +38,25 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
     private string _daemonDevice = string.Empty;
     private string _daemonEngine = string.Empty;
     private readonly object _daemonLock = new();
+    private volatile bool _isDisposed = false;
+
+    private void WarmupDaemonAsync()
+    {
+        if (_isDisposed) return;
+        string dev = GetActiveDevice();
+        string eng = GetActiveEngine();
+        _ = Task.Run(() =>
+        {
+            if (_isDisposed) return;
+            EnsureDaemonRunning(dev, eng);
+        });
+    }
 
     private void EnsureDaemonRunning(string targetDevice, string targetEngine)
     {
         lock (_daemonLock)
         {
+            if (_isDisposed) return;
             if (_daemonProcess != null && !_daemonProcess.HasExited &&
                 _daemonDevice == targetDevice && _daemonEngine == targetEngine)
             {
@@ -74,12 +88,14 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
                 _daemonProcess = Process.Start(psi);
                 if (_daemonProcess != null)
                 {
+                    _daemonProcess.ErrorDataReceived += (_, _) => { };
+                    _daemonProcess.BeginErrorReadLine();
                     _daemonWriter = _daemonProcess.StandardInput;
                     _daemonReader = _daemonProcess.StandardOutput;
                     _daemonDevice = targetDevice;
                     _daemonEngine = targetEngine;
 
-                    // Read initial ready handshake
+                    // Read initial ready handshake (emitted immediately after cached YOLO load; Big-LaMa warms in background)
                     _daemonReader.ReadLine();
                 }
             }
@@ -222,6 +238,7 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
         LoadImage(defaultSample, isNewSource: true);
         ApplyLocalization(_localizer);
 
+        Loaded += (s, e) => WarmupDaemonAsync();
         Unloaded += (s, e) => KillDaemon();
     }
 
@@ -254,6 +271,12 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
         finally
         {
             _isSyncingDevice = false;
+        }
+
+        if (IsLoaded && !string.Equals(_daemonDevice, GetActiveDevice(), StringComparison.OrdinalIgnoreCase))
+        {
+            KillDaemon();
+            WarmupDaemonAsync();
         }
     }
 
@@ -288,6 +311,7 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
             string dev = GetActiveDevice();
             LblStatus.Text = $"Moteur {eng} actif sur {dev}";
         }
+        if (IsLoaded) WarmupDaemonAsync();
     }
 
     private void Device_Checked(object sender, RoutedEventArgs e)
@@ -300,6 +324,7 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
         {
             LblStatus.Text = string.Format(_localizer.Get("Eraser_StatusConfigured"), dev);
         }
+        if (IsLoaded) WarmupDaemonAsync();
     }
 
     private void LoadImage(string filePath, bool isNewSource = false)
@@ -1022,6 +1047,8 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
 
     public void Dispose()
     {
+        _isDisposed = true;
+        KillDaemon();
         try { _telemetryService.Dispose(); } catch { }
         try
         {

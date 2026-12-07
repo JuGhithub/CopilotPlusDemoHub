@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 import sys
+import threading
 import time
 import cv2
 import numpy as np
@@ -190,52 +191,65 @@ def find_npu_cache_dir(script_dir):
         cur = p
     return None
 
+_OV_CORE = None
+_OV_CORE_LOCK = threading.Lock()
 _INPAINT_CACHE = {}
+_INPAINT_LOCK = threading.Lock()
+
+def get_ov_core(script_dir=None):
+    global _OV_CORE
+    with _OV_CORE_LOCK:
+        if _OV_CORE is None:
+            core = ov.Core()
+            cache_dir = find_npu_cache_dir(script_dir or os.path.dirname(os.path.abspath(__file__)))
+            if cache_dir:
+                try:
+                    core.set_property({"CACHE_DIR": cache_dir})
+                except Exception:
+                    pass
+            _OV_CORE = core
+        return _OV_CORE
 
 def get_or_compile_biglama(lama_path, engine, requested_device, script_dir):
     """Compile et met en cache Big-LaMa FFC 512 (Carve/LaMa-ONNX) sur Intel AI Boost NPU (~198ms) ou CPU (~1.7s)."""
     dev_req = (requested_device or "NPU").upper()
-    cache_key = (lama_path, engine, dev_req)
+    # Normaliser la clé (GPU/AUTO/NPU utilisent la même cible optimale NPU -> CPU car OpenVINO GPU ne supporte pas un nœud MatMul FFC)
+    eff_req = "CPU" if dev_req == "CPU" else "NPU"
+    cache_key = (lama_path, engine, eff_req)
     if cache_key in _INPAINT_CACHE:
         return _INPAINT_CACHE[cache_key]
 
-    # 1. OpenVINO (NPU = ~198ms après cache 375ms, CPU = ~1.7s)
-    if ov is not None:
-        core = ov.Core()
-        cache_dir = find_npu_cache_dir(script_dir)
-        if cache_dir:
-            try:
-                core.set_property({"CACHE_DIR": cache_dir})
-            except Exception:
-                pass
+    with _INPAINT_LOCK:
+        if cache_key in _INPAINT_CACHE:
+            return _INPAINT_CACHE[cache_key]
 
-        avail = core.available_devices
-        model = core.read_model(lama_path)
-        model.reshape({"image": [1, 3, 512, 512], "mask": [1, 1, 512, 512]})
+        # 1. OpenVINO (NPU = ~198ms après cache 375ms, CPU = ~1.7s)
+        if ov is not None:
+            core = get_ov_core(script_dir)
+            avail = core.available_devices
+            model = core.read_model(lama_path)
+            model.reshape({"image": [1, 3, 512, 512], "mask": [1, 1, 512, 512]})
 
-        # Ordre de priorité : NPU (8.6x plus rapide que CPU), puis CPU (GPU OpenVINO ne supporte pas un nœud MatMul FFC)
-        if dev_req == "CPU":
-            candidates = ["CPU"]
-        elif dev_req == "GPU":
-            candidates = [d for d in ("GPU", "NPU", "CPU") if d in avail]
-        else:
-            candidates = [d for d in ("NPU", "CPU", "GPU") if d in avail]
+            if eff_req == "CPU":
+                candidates = ["CPU"]
+            else:
+                candidates = [d for d in ("NPU", "CPU") if d in avail]
 
-        for dev in candidates:
-            try:
-                compiled = core.compile_model(model, dev)
-                entry = ("openvino", compiled, dev)
-                _INPAINT_CACHE[cache_key] = entry
-                return entry
-            except Exception:
-                continue
+            for dev in candidates:
+                try:
+                    compiled = core.compile_model(model, dev)
+                    entry = ("openvino", compiled, dev)
+                    _INPAINT_CACHE[cache_key] = entry
+                    return entry
+                except Exception:
+                    continue
 
-    # 2. Fallback ONNX Runtime CPU (DirectML échoue sur MatMul FFC)
-    import onnxruntime as ort
-    sess = ort.InferenceSession(lama_path, providers=["CPUExecutionProvider"])
-    entry = ("ort", sess, "CPU")
-    _INPAINT_CACHE[cache_key] = entry
-    return entry
+        # 2. Fallback ONNX Runtime CPU (DirectML échoue sur MatMul FFC)
+        import onnxruntime as ort
+        sess = ort.InferenceSession(lama_path, providers=["CPUExecutionProvider"])
+        entry = ("ort", sess, "CPU")
+        _INPAINT_CACHE[cache_key] = entry
+        return entry
 
 ENGLISH_CLASS_MAP = {
     "cup": ["cup", "wine glass"],
@@ -345,7 +359,7 @@ def get_or_compile_model(model_path, engine, requested_device):
             full_device_name = f"CPUExecutionProvider ({active_provider})"
         result = ("onnx", (sess, is_olive), full_device_name, target_device, compile_time_ms)
     else:
-        core = ov.Core()
+        core = get_ov_core(os.path.dirname(os.path.abspath(model_path)))
         avail = core.available_devices
         target_device = (requested_device or "NPU").upper()
         if target_device == "AUTO" or target_device not in avail:
@@ -354,8 +368,7 @@ def get_or_compile_model(model_path, engine, requested_device):
             full_device_name = core.get_property(target_device, "FULL_DEVICE_NAME")
         except Exception:
             full_device_name = target_device
-        model = core.read_model(model_path)
-        compiled = core.compile_model(model, target_device)
+        compiled = core.compile_model(model_path, target_device)
         compile_time_ms = int((time.perf_counter() - t_compile_0) * 1000)
         result = ("openvino", compiled, full_device_name, target_device, compile_time_ms)
 
@@ -807,12 +820,19 @@ def main():
     if args.action == "daemon":
         try:
             get_or_compile_model(model_path, args.engine, args.device)
-            lama_p = find_biglama_model(script_dir)
-            if lama_p and os.path.exists(lama_p):
-                get_or_compile_biglama(lama_p, args.engine, args.device, script_dir)
         except Exception:
             pass
         print(json.dumps({"type": "ready", "engine": args.engine, "device": args.device}, ensure_ascii=False), flush=True)
+
+        # Préchauffage asynchrone de Big-LaMa en arrière-plan pour ne jamais ralentir la première détection
+        def _bg_warmup_biglama():
+            try:
+                lama_p = find_biglama_model(script_dir)
+                if lama_p and os.path.exists(lama_p):
+                    get_or_compile_biglama(lama_p, args.engine, args.device, script_dir)
+            except Exception:
+                pass
+        threading.Thread(target=_bg_warmup_biglama, daemon=True).start()
         for line in sys.stdin:
             line = line.strip()
             if not line:

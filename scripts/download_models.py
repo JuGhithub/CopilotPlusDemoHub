@@ -313,6 +313,20 @@ def export_yolo_models(force=False):
         return False
 
     ok = _export_yolo("yolov8n-seg.pt", "yolov8n-seg_openvino_model", "yolov8n-seg", force)
+    # Pré-compilation NPU de YOLOv8n-Seg dans models/npu_cache pour un démarrage quasi instantané (~140 ms)
+    try:
+        import openvino as ov
+        seg_xml = os.path.join(MODELS_DIR, "yolov8n-seg_openvino_model", "yolov8n-seg.xml")
+        if os.path.exists(seg_xml):
+            core = ov.Core()
+            if "NPU" in core.available_devices:
+                cache_dir = os.path.join(MODELS_DIR, "npu_cache")
+                os.makedirs(cache_dir, exist_ok=True)
+                core.set_property({"CACHE_DIR": cache_dir})
+                core.compile_model(seg_xml, "NPU")
+                log_ok("Cache NPU pré-compilé pour YOLOv8n-Seg (~140 ms au démarrage).")
+    except Exception:
+        pass
     local_world = os.path.join(ROOT_DIR, "yolov8s-worldv2.pt")
     pt_world = local_world if os.path.exists(local_world) else "yolov8s-world.pt"
     ok = _export_yolo(pt_world, "yolov8s-world_openvino_model", "yolov8s-world", force, custom_classes=WORLD_CLASSES) and ok
