@@ -82,8 +82,8 @@ public partial class InsuranceView : UserControl
         PopulateDropdowns();
         ApplyLocalization(_localizer);
 
-        // Charger le scénario Dégât des eaux (S031) par défaut pour montrer immédiatement la modernisation multi-risques
-        LoadScenarioPreset("S031");
+        // Démarrer à vide tant qu'aucun scénario n'a été choisi par l'utilisateur
+        ClearToBlankSelection();
     }
 
     private void PopulateDropdowns()
@@ -93,20 +93,25 @@ public partial class InsuranceView : UserControl
         {
             bool isEn = _localizer?.CurrentLanguage == "en";
 
-            // Scénarios prédéfinis
-            var presetItems = JulienAssurancesCorpus.Presets
-                .Select(p => new ComboOption<string>(p.Id, isEn ? p.ShortTitleEn : p.ShortTitleFr))
-                .ToList();
+            // Scénarios prédéfinis avec invite explicite en 1ère position
+            var presetItems = new List<ComboOption<string>>
+            {
+                new("NONE", isEn
+                    ? "— Select a demo claim scenario (or enter a free case) —"
+                    : "— Sélectionner un cas de démo sinistre (ou saisir librement) —")
+            };
+            presetItems.AddRange(JulienAssurancesCorpus.Presets
+                .Select(p => new ComboOption<string>(p.Id, isEn ? p.ShortTitleEn : p.ShortTitleFr)));
             presetItems.Add(new ComboOption<string>("FREE", isEn
                 ? "✍️ Free Case (Custom Question & Contract)"
                 : "✍️ Cas libre (Saisie manuelle & photo au choix)"));
 
             string? previousPreset = (CmbScenarioPreset.SelectedItem as ComboOption<string>)?.Value;
             CmbScenarioPreset.ItemsSource = presetItems;
-            CmbScenarioPreset.SelectedItem = presetItems.FirstOrDefault(x => x.Value == previousPreset) ?? presetItems.First();
+            CmbScenarioPreset.SelectedItem = presetItems.FirstOrDefault(x => x.Value == previousPreset) ?? presetItems[0];
 
             // Produits
-            var previousProduct = (CmbProduct.SelectedItem as ComboOption<InsuranceProduct>)?.Value ?? InsuranceProduct.Habitation;
+            var previousProduct = (CmbProduct.SelectedItem as ComboOption<InsuranceProduct>)?.Value ?? InsuranceProduct.Unknown;
             var products = new List<ComboOption<InsuranceProduct>>
             {
                 new(InsuranceProduct.Unknown, isEn ? "Unspecified (Rule A08)" : "Non précisé (Test règle A08)"),
@@ -114,10 +119,10 @@ public partial class InsuranceView : UserControl
                 new(InsuranceProduct.Auto, "🚗 AUTO")
             };
             CmbProduct.ItemsSource = products;
-            CmbProduct.SelectedItem = products.FirstOrDefault(x => x.Value == previousProduct) ?? products[1];
+            CmbProduct.SelectedItem = products.FirstOrDefault(x => x.Value == previousProduct) ?? products[0];
 
             // Formules
-            var previousFormula = (CmbFormula.SelectedItem as ComboOption<InsuranceFormula>)?.Value ?? InsuranceFormula.HabEssentielle;
+            var previousFormula = (CmbFormula.SelectedItem as ComboOption<InsuranceFormula>)?.Value ?? InsuranceFormula.Unknown;
             var formulas = new List<ComboOption<InsuranceFormula>>
             {
                 new(InsuranceFormula.Unknown, isEn ? "Unspecified (Rule A01/A08)" : "Non précisée (Test règle A01/A08)"),
@@ -129,7 +134,7 @@ public partial class InsuranceView : UserControl
                 new(InsuranceFormula.AutoPremium, "🚗 AUTO PREMIUM")
             };
             CmbFormula.ItemsSource = formulas;
-            CmbFormula.SelectedItem = formulas.FirstOrDefault(x => x.Value == previousFormula) ?? formulas[1];
+            CmbFormula.SelectedItem = formulas.FirstOrDefault(x => x.Value == previousFormula) ?? formulas[0];
         }
         finally
         {
@@ -288,6 +293,45 @@ public partial class InsuranceView : UserControl
         ResetAnalysisState();
     }
 
+    private void ClearToBlankSelection()
+    {
+        bool isEn = _localizer?.CurrentLanguage == "en";
+        _isLoadingPreset = true;
+        try
+        {
+            _currentDossierId = "JA-2026-EN-ATTENTE";
+            _currentPolicyholder = isEn ? "Unspecified" : "Non renseigné";
+
+            if (CmbScenarioPreset.ItemsSource is IEnumerable<ComboOption<string>> presetItems)
+                CmbScenarioPreset.SelectedItem = presetItems.FirstOrDefault(x => x.Value == "NONE");
+            if (CmbProduct.ItemsSource is IEnumerable<ComboOption<InsuranceProduct>> prodItems)
+                CmbProduct.SelectedItem = prodItems.FirstOrDefault(x => x.Value == InsuranceProduct.Unknown);
+            if (CmbFormula.ItemsSource is IEnumerable<ComboOption<InsuranceFormula>> formItems)
+                CmbFormula.SelectedItem = formItems.FirstOrDefault(x => x.Value == InsuranceFormula.Unknown);
+
+            TxtClaimedAmount.Text = string.Empty;
+            TxtFurnitureAge.Text = string.Empty;
+            ChkBeforeEffectiveDate.IsChecked = false;
+            ChkOptContenuAuto.IsChecked = false;
+            ChkOptPanne.IsChecked = false;
+            ChkOptValeurMajoree.IsChecked = false;
+            ChkOptHebergement.IsChecked = false;
+            ChkOptValeurANeuf.IsChecked = false;
+
+            TxtCircumstances.Text = string.Empty;
+            TxtInstruction.Text = string.Empty;
+
+            SelectPhoto(null);
+        }
+        finally
+        {
+            _isLoadingPreset = false;
+        }
+
+        UpdateOptionsVisibility();
+        ResetAnalysisState();
+    }
+
     private void BtnFreeCase_Click(object sender, RoutedEventArgs e)
     {
         bool isEn = _localizer?.CurrentLanguage == "en";
@@ -313,9 +357,7 @@ public partial class InsuranceView : UserControl
             ChkOptHebergement.IsChecked = false;
             ChkOptValeurANeuf.IsChecked = false;
 
-            TxtCircumstances.Text = isEn
-                ? "Describe the water damage, car accident, theft, glass breakage, or home claim here..."
-                : "Décrivez ici librement le sinistre (dégât des eaux, accident de voiture, vol, surtension, bris de glace, voisin impacté...)";
+            TxtCircumstances.Text = string.Empty;
             TxtInstruction.Text = isEn
                 ? "Is this claim covered? List required documents, deductible, and next steps."
                 : "Ce sinistre est-il couvert ? Indiquez les clauses applicables, les pièces nécessaires et la suite des opérations.";
@@ -336,7 +378,11 @@ public partial class InsuranceView : UserControl
         if (_isLoadingPreset) return;
         if (CmbScenarioPreset.SelectedItem is ComboOption<string> opt)
         {
-            if (opt.Value == "FREE")
+            if (opt.Value == "NONE")
+            {
+                ClearToBlankSelection();
+            }
+            else if (opt.Value == "FREE")
             {
                 BtnFreeCase_Click(sender, e);
             }
@@ -502,10 +548,49 @@ public partial class InsuranceView : UserControl
         DisplayActiveOutputTab();
     }
 
+    private void SetVerdictAnalyzingState()
+    {
+        bool isEn = _localizer?.CurrentLanguage == "en";
+
+        BorderVerdictBadge.Background = BrushStepActiveBg;
+        BorderVerdictBadge.BorderBrush = BrushStepActiveFg;
+        TxtVerdictStatus.Foreground = BrushStepActiveFg;
+        TxtVerdictStatus.Text = isEn ? "⚙️ ANALYZING LOCALLY..." : "⚙️ ANALYSE LOCALE EN COURS...";
+
+        TxtVerdictEvent.Text = isEn
+            ? "Evaluating Julien Assurances clauses (JA-OPS-2026-V1) & running Phi-4 on local silicon..."
+            : "Vérification des clauses Julien Assurances (JA-OPS-2026-V1) & inférence Phi-4 sur silicium local...";
+        TxtVerdictEvent.Foreground = BrushNeutralFg;
+
+        PanelClauses.Children.Clear();
+        BorderSafetyBanner.Visibility = Visibility.Collapsed;
+        BorderEscalationBanner.Visibility = Visibility.Collapsed;
+
+        var mutedBrush = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
+        TxtFinDeclared.Text = "...";
+        TxtFinDeclared.Foreground = mutedBrush;
+        TxtFinCapVetuste.Text = "...";
+        TxtFinCapVetuste.Foreground = mutedBrush;
+        TxtFinDeductible.Text = "...";
+        TxtFinDeductible.Foreground = mutedBrush;
+        TxtFinEstimate.Text = "...";
+        TxtFinEstimate.Foreground = mutedBrush;
+
+        TxtRequiredDocs.Text = isEn ? "• Extracting required documents..." : "• Identification des pièces justificatives...";
+        TxtNextActor.Text = isEn ? "Computing workflow..." : "Calcul de l'orientation...";
+        TxtNextAction.Text = isEn ? "Please wait while local AI completes qualification." : "Veuillez patienter pendant la qualification locale.";
+    }
+
     private InsuranceDecisionResult EvaluateAndRenderDeterministicVerdict()
     {
         var input = BuildCurrentClaimInput();
         var decision = InsuranceRulesEngine.Evaluate(input);
+        RenderDeterministicVerdict(decision);
+        return decision;
+    }
+
+    private void RenderDeterministicVerdict(InsuranceDecisionResult decision)
+    {
         _lastDecision = decision;
 
         bool isEn = _localizer?.CurrentLanguage == "en";
@@ -643,8 +728,6 @@ public partial class InsuranceView : UserControl
         {
             DisplayActiveOutputTab();
         }
-
-        return decision;
     }
 
     private void RefreshOutputAreaPlaceholder()
@@ -801,14 +884,37 @@ public partial class InsuranceView : UserControl
     {
         if (sender is Button btn && btn.Tag is string fileName)
         {
+            // Si aucun scénario/circonstance n'est encore renseigné, charger automatiquement le scénario correspondant à la photo
+            if (string.IsNullOrWhiteSpace(TxtCircumstances.Text))
+            {
+                string? matchingPresetId = fileName.ToLowerInvariant() switch
+                {
+                    "baie_vitree_brisee.jpg" => "S041",
+                    "degat_des_eaux_parquet.jpg" => "S031",
+                    "choc_arriere_suv.jpg" => "S001",
+                    "capteur_radar_adas.jpg" => "S001",
+                    _ => null
+                };
+
+                if (matchingPresetId != null)
+                {
+                    LoadScenarioPreset(matchingPresetId);
+                    var selectedPhoto = DamagePhotoAnalyzer.FindSamplePhotoByFileName(_samplePhotos, fileName);
+                    SelectPhoto(selectedPhoto);
+                    return;
+                }
+            }
+
             var photo = DamagePhotoAnalyzer.FindSamplePhotoByFileName(_samplePhotos, fileName);
             SelectPhoto(photo);
+            ResetAnalysisState();
         }
     }
 
     private void BtnRemovePhoto_Click(object sender, RoutedEventArgs e)
     {
         SelectPhoto(null);
+        ResetAnalysisState();
     }
 
     private void BtnUploadPhoto_Click(object sender, RoutedEventArgs e)
@@ -927,17 +1033,31 @@ public partial class InsuranceView : UserControl
     private async void BtnRun_Click(object sender, RoutedEventArgs e)
     {
         if (_isRunning) return;
-        _isRunning = true;
 
         bool isEn = _localizer?.CurrentLanguage == "en";
+
+        if (string.IsNullOrWhiteSpace(TxtCircumstances.Text))
+        {
+            LblLiveStatus.Text = isEn
+                ? "⚠️ Please select a demo scenario above or describe the claim circumstances first."
+                : "⚠️ Veuillez d'abord sélectionner un cas d'usage ci-dessus ou décrire les circonstances du sinistre.";
+            TxtOutput.Text = isEn
+                ? "No claim selected yet.\n\nPlease pick one of the ready-to-run scenarios (Water Damage, Sliding Glass Door, Auto Accident, Power Surge, Jewelry...) or click 'New free case' to type your own claim."
+                : "Aucun sinistre sélectionné pour le moment.\n\nVeuillez choisir l'un des scénarios prêts à l'emploi (Dégât des eaux, Baie vitrée, Accident Auto, Surtension, Bijou...) ou cliquer sur « Nouveau cas libre » pour saisir votre propre cas.";
+            return;
+        }
+
+        _isRunning = true;
         BtnRun.IsEnabled = false;
         PrgBusy.Visibility = Visibility.Visible;
 
-        // S'assurer d'afficher l'onglet Synthèse IA pendant le streaming
+        // S'assurer d'afficher l'onglet Synthèse IA et mettre le bandeau verdict en mode "Analyse en cours" (sans spoiler)
         TabAiSynthesis.IsChecked = true;
         TxtOutput.FontFamily = new FontFamily("Segoe UI");
         _lastAiSynthesisText = string.Empty;
+        _lastDecision = null;
         TxtOutput.Text = string.Empty;
+        SetVerdictAnalyzingState();
 
         string targetDevice = _getDeviceFunc();
         _tokenCount = 0;
@@ -966,6 +1086,8 @@ public partial class InsuranceView : UserControl
         };
         _liveTimer.Start();
 
+        InsuranceDecisionResult? evaluatedDecision = null;
+
         try
         {
             // Étape 1 : Ingestion dossier & photo
@@ -974,12 +1096,12 @@ public partial class InsuranceView : UserControl
                 : "📁 Ingestion du dossier sinistre & de la pièce photographique locale...");
 
             var claimInput = BuildCurrentClaimInput();
-            var decision = EvaluateAndRenderDeterministicVerdict();
+            evaluatedDecision = InsuranceRulesEngine.Evaluate(claimInput);
 
-            // Étape 2 : Moteur de règles + RAG clauses
+            // Étape 2 : Moteur de règles + RAG clauses + Pré-remplissage NPU/GPU/CPU
             SetPipelineStep(2, isEn
-                ? $"⚖️ Deterministic verdict ({JulienAssurancesCorpus.GetStatusCode(decision.Statut)}) + RAG clause selection..."
-                : $"⚖️ Verdict déterministe ({JulienAssurancesCorpus.GetStatusCode(decision.Statut)}) + sélection RAG des clauses...");
+                ? "⚖️ Matching Julien Assurances clauses (RAG) & preparing local Phi-4..."
+                : "⚖️ Sélection RAG des clauses Julien Assurances & préparation Phi-4 local...");
 
             var selectedModel = await _foundryClient.GetBestModelAsync("phi-4-mini", targetDevice);
             string effective = selectedModel.TargetDevice ?? _getEffectiveDeviceFunc();
@@ -988,7 +1110,7 @@ public partial class InsuranceView : UserControl
             string languageInstruction = _localizer?.Get("Language_ResponseInstruction")
                 ?? (isEn ? "Respond in English." : "Réponds en français.");
             string systemPrompt = InsurancePromptBuilder.BuildJulienAssurancesSystemPrompt(languageInstruction);
-            string userPrompt = InsurancePromptBuilder.BuildJulienAssurancesUserPrompt(claimInput, decision, _currentPhoto, languageInstruction);
+            string userPrompt = InsurancePromptBuilder.BuildJulienAssurancesUserPrompt(claimInput, evaluatedDecision, _currentPhoto, languageInstruction);
 
             SetPipelineStep(2, isEn
                 ? $"⚡ Local silicon prefill ({effective}) on Julien Assurances clauses..."
@@ -1006,6 +1128,13 @@ public partial class InsuranceView : UserControl
                         {
                             _hasReceivedFirstToken = true;
                             _firstTokenTimeSeconds = _stopwatch?.Elapsed.TotalSeconds ?? 0;
+
+                            // Révéler le bandeau verdict déterministe en synchronisation avec le début de la réponse IA locale
+                            if (evaluatedDecision != null)
+                            {
+                                RenderDeterministicVerdict(evaluatedDecision);
+                            }
+
                             SetPipelineStep(3, isEn
                                 ? $"✍️ Streaming local insurer analysis (TTFT: {_firstTokenTimeSeconds:F2}s)..."
                                 : $"✍️ Rédaction gestionnaire en local (1er token à {_firstTokenTimeSeconds:F2}s)...");
@@ -1029,6 +1158,11 @@ public partial class InsuranceView : UserControl
 
             Dispatcher.Invoke(() =>
             {
+                if (_lastDecision == null && evaluatedDecision != null)
+                {
+                    RenderDeterministicVerdict(evaluatedDecision);
+                }
+
                 LblLatency.Text = $"{result.LatencyMilliseconds} ms ({result.LatencyMilliseconds / 1000.0:F1}s)";
                 LblThroughput.Text = $"{result.TokensPerSecond:F1} tok/s";
                 LblThroughputHeader.Text = isEn ? $"SPEED ({chipTag})" : $"DÉBIT ({chipTag})";
@@ -1055,6 +1189,11 @@ public partial class InsuranceView : UserControl
 
             Dispatcher.Invoke(() =>
             {
+                if (evaluatedDecision != null)
+                {
+                    RenderDeterministicVerdict(evaluatedDecision);
+                }
+
                 string fallback = _lastDecision != null
                     ? $"\n\n--- Synthèse déterministe locale disponible (hors LLM) ---\n" +
                       $"Statut : {JulienAssurancesCorpus.GetStatusDisplay(_lastDecision.Statut, isEn)}\n" +

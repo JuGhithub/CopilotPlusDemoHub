@@ -181,10 +181,11 @@
                             <WrapPanel Margin="0,0,0,10">
                                 <Button x:Name="BtnQuickS031" Style="{StaticResource InsChipButtonStyle}" Tag="S031" Click="BtnQuickPreset_Click" Content="💧 Fuite &amp; Parquet" />
                                 <Button x:Name="BtnQuickS058" Style="{StaticResource InsChipButtonStyle}" Tag="S058" Click="BtnQuickPreset_Click" Content="💧 Voisin impacté" />
-                                <Button x:Name="BtnQuickS001" Style="{StaticResource InsChipButtonStyle}" Tag="S001" Click="BtnQuickPreset_Click" Content="🚗 Choc SUV (Premium)" />
-                                <Button x:Name="BtnQuickS002" Style="{StaticResource InsChipButtonStyle}" Tag="S002" Click="BtnQuickPreset_Click" Content="🚗 Choc seul (Base)" />
+                                <Button x:Name="BtnQuickS041" Style="{StaticResource InsChipButtonStyle}" Tag="S041" Click="BtnQuickPreset_Click" Content="🏠 Baie vitrée" />
                                 <Button x:Name="BtnQuickS045" Style="{StaticResource InsChipButtonStyle}" Tag="S045" Click="BtnQuickPreset_Click" Content="🏠 Surtension 4 200 €" />
                                 <Button x:Name="BtnQuickS054" Style="{StaticResource InsChipButtonStyle}" Tag="S054" Click="BtnQuickPreset_Click" Content="🏠 Bijou non déclaré" />
+                                <Button x:Name="BtnQuickS001" Style="{StaticResource InsChipButtonStyle}" Tag="S001" Click="BtnQuickPreset_Click" Content="🚗 Choc SUV (Premium)" />
+                                <Button x:Name="BtnQuickS002" Style="{StaticResource InsChipButtonStyle}" Tag="S002" Click="BtnQuickPreset_Click" Content="🚗 Choc seul (Base)" />
                             </WrapPanel>
 
                             <!-- 2. PARAMETRES CONTRAT INTERACTIFS -->
@@ -291,10 +292,10 @@
                                     </Grid>
 
                                     <WrapPanel>
-                                        <Button x:Name="BtnPhotoWater" Style="{StaticResource InsChipButtonStyle}" Tag="degat_des_eaux_parquet.jpg" Click="BtnSamplePhoto_Click" Content="💧 Parquet" />
-                                        <Button x:Name="BtnPhotoGlass" Style="{StaticResource InsChipButtonStyle}" Tag="baie_vitree_brisee.jpg" Click="BtnSamplePhoto_Click" Content="🏠 Baie vitrée" />
-                                        <Button x:Name="BtnPhotoSuv" Style="{StaticResource InsChipButtonStyle}" Tag="choc_arriere_suv.jpg" Click="BtnSamplePhoto_Click" Content="🚗 Choc SUV" />
-                                        <Button x:Name="BtnPhotoAdas" Style="{StaticResource InsChipButtonStyle}" Tag="capteur_radar_adas.jpg" Click="BtnSamplePhoto_Click" Content="🚗 Radar ADAS" />
+                                        <Button x:Name="BtnPhotoWater" Style="{StaticResource InsChipButtonStyle}" Tag="degat_des_eaux_parquet.jpg" Click="BtnSamplePhoto_Click" Content="📎 Photo Parquet" />
+                                        <Button x:Name="BtnPhotoGlass" Style="{StaticResource InsChipButtonStyle}" Tag="baie_vitree_brisee.jpg" Click="BtnSamplePhoto_Click" Content="📎 Photo Baie vitrée" />
+                                        <Button x:Name="BtnPhotoSuv" Style="{StaticResource InsChipButtonStyle}" Tag="choc_arriere_suv.jpg" Click="BtnSamplePhoto_Click" Content="📎 Photo SUV" />
+                                        <Button x:Name="BtnPhotoAdas" Style="{StaticResource InsChipButtonStyle}" Tag="capteur_radar_adas.jpg" Click="BtnSamplePhoto_Click" Content="📎 Photo ADAS" />
                                         <Button x:Name="BtnRemovePhoto" Style="{StaticResource InsChipButtonStyle}" Click="BtnRemovePhoto_Click" Content="✕ Sans photo" />
                                     </WrapPanel>
                                 </StackPanel>
