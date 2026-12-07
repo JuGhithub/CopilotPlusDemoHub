@@ -119,6 +119,7 @@ def verify_models_integrity():
         ("Gomme YOLOv8n-Seg OpenVINO XML", os.path.join(MODELS_DIR, "yolov8n-seg_openvino_model", "yolov8n-seg.xml"), 50 * 1024),
         ("Gomme YOLOv8n-Seg Poids BIN", os.path.join(MODELS_DIR, "yolov8n-seg_openvino_model", "yolov8n-seg.bin"), 5 * 1024 * 1024),
         ("Gomme YOLOv8n-Seg ONNX DirectML", os.path.join(MODELS_DIR, "yolov8n-seg.onnx"), 5 * 1024 * 1024),
+        ("Gomme MI-GAN 512 Inpainting ONNX", os.path.join(MODELS_DIR, "inpainting", "migan.onnx"), 20 * 1024 * 1024),
         ("OCR PP-OCRv4 Détection ONNX", os.path.join(MODELS_DIR, "ocr", "ch_PP-OCRv4_det_infer.onnx"), 1 * 1024 * 1024),
         ("OCR PP-OCRv4 Reconnaissance ONNX", os.path.join(MODELS_DIR, "ocr", "ch_PP-OCRv4_rec_infer.onnx"), 5 * 1024 * 1024),
         ("Whisper Tiny OpenVINO Encoder XML", os.path.join(MODELS_DIR, "whisper-tiny-fp16-ov", "openvino_encoder_model.xml"), 50 * 1024),
@@ -364,6 +365,31 @@ def optimize_with_olive(force=False):
     return True
 
 
+def download_migan_inpainting(force=False):
+    log_step("Modèle d'Inpainting Neuronal Gomme Magique (MI-GAN 512 ONNX • NPU/GPU/CPU)")
+    target_dir = os.path.join(MODELS_DIR, "inpainting")
+    os.makedirs(target_dir, exist_ok=True)
+    target = os.path.join(target_dir, "migan.onnx")
+
+    if not force and os.path.exists(target) and os.path.getsize(target) > 20 * 1024 * 1024:
+        log_ok("Modèle MI-GAN 512 ONNX déjà présent")
+        return True
+
+    url = "https://huggingface.co/lxfater/inpaint-web/resolve/main/migan.onnx"
+    try:
+        import urllib.request
+        log_info("Téléchargement de MI-GAN 512 (~28 Mo, sans FFT, compatible OpenVINO NPU)...")
+        urllib.request.urlretrieve(url, target)
+        if os.path.exists(target) and os.path.getsize(target) > 20 * 1024 * 1024:
+            log_ok(f"Modèle MI-GAN 512 téléchargé ({os.path.getsize(target) / (1024 * 1024):.1f} Mo).")
+            return True
+        log_err("Fichier MI-GAN 512 incomplet après téléchargement.")
+        return False
+    except Exception as e:
+        log_err(f"Échec du téléchargement MI-GAN 512 : {e}")
+        return False
+
+
 def download_lcm_diffusion(force=False):
     log_step("Modèle Studio Avatar / Diffusion (LCM DreamShaper 8-bit OpenVINO)")
     target = os.path.join(MODELS_DIR, "lcm_dreamshaper_8bit")
@@ -417,6 +443,7 @@ def main():
     results["Whisper (tiny / base / small)"] = download_whisper_models(force=args.force)
     results["Biométrie vocale VoxCeleb"] = download_speaker_model(force=args.force)
     results["YOLOv8 OpenVINO + ONNX"] = export_yolo_models(force=args.force)
+    results["Gomme Magique MI-GAN 512 (NPU)"] = download_migan_inpainting(force=args.force)
     results["Modèles OCR RapidOCR"] = prepare_ocr_models(force=args.force)
 
     if not args.skip_diffusion:

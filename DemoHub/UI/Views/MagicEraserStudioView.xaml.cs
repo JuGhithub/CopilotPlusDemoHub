@@ -706,14 +706,16 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
         string finalResultPath = string.Empty;
         int eraseInferMs = 0;
         string eraseDevice = targetDevice;
+        string inpaintModel = $"MI-GAN ({targetDevice})";
         string lastErr = string.Empty;
+        string activeEngine = GetActiveEngine();
 
         await Task.Run(() =>
         {
-            // 1. Try persistent daemon for ultra-low latency (<50ms)
+            // 1. Try persistent daemon for ultra-low latency
             try
             {
-                EnsureDaemonRunning(targetDevice, GetActiveEngine());
+                EnsureDaemonRunning(targetDevice, activeEngine);
                 if (_daemonProcess != null && !_daemonProcess.HasExited && _daemonWriter != null && _daemonReader != null)
                 {
                     lock (_daemonLock)
@@ -724,7 +726,9 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
                             image = _currentImagePath,
                             mask = _activeMaskPath,
                             output = erasedOutputPath,
-                            device = targetDevice
+                            device = targetDevice,
+                            engine = activeEngine,
+                            method = "migan"
                         };
                         string jsonReq = JsonSerializer.Serialize(reqObj);
                         _daemonWriter.WriteLine(jsonReq);
@@ -743,6 +747,10 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
                                 {
                                     eraseDevice = devProp.GetString() ?? targetDevice;
                                 }
+                                if (root.TryGetProperty("inpaint_model", out var modProp))
+                                {
+                                    inpaintModel = modProp.GetString() ?? inpaintModel;
+                                }
                                 return;
                             }
                         }
@@ -760,7 +768,7 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
                 var psi = new ProcessStartInfo
                 {
                     FileName = PythonPathHelper.GetPythonExe(),
-                    Arguments = $"\"{scriptPath}\" --action erase --image \"{_currentImagePath}\" --mask \"{_activeMaskPath}\" --output \"{erasedOutputPath}\" --device {targetDevice}",
+                    Arguments = $"\"{scriptPath}\" --action erase --image \"{_currentImagePath}\" --mask \"{_activeMaskPath}\" --output \"{erasedOutputPath}\" --device {targetDevice} --engine {activeEngine} --method migan",
                     WorkingDirectory = workingDir,
                     UseShellExecute = false,
                     RedirectStandardOutput = true,
@@ -788,6 +796,10 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
                                 if (root.TryGetProperty("device", out var devProp))
                                 {
                                     eraseDevice = devProp.GetString() ?? targetDevice;
+                                }
+                                if (root.TryGetProperty("inpaint_model", out var modProp))
+                                {
+                                    inpaintModel = modProp.GetString() ?? inpaintModel;
                                 }
                             }
                         }
@@ -826,7 +838,7 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
 
             var power = GetSiliconPowerMetrics(eraseDevice, eraseInferMs);
 
-            TxtInferSpeed.Text = $"⚡ {eraseInferMs} ms • 🔋 ~{power.Watts:F1} W • Inpainting ({eraseDevice})";
+            TxtInferSpeed.Text = $"⚡ {eraseInferMs} ms • 🔋 ~{power.Watts:F1} W • {inpaintModel}";
             BadgeSpeed.ToolTip = power.Tooltip;
             BadgeSpeed.Visibility = Visibility.Visible;
 
@@ -841,14 +853,14 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
                 demoName: "Gomme Magique - Effacement",
                 requestedSilicon: targetDevice,
                 effectiveSilicon: eraseDevice,
-                siliconDeviceName: $"Inpainting ({eraseDevice})",
+                siliconDeviceName: inpaintModel,
                 latencyMs: eraseInferMs,
                 customPowerWatts: power.Watts
             );
 
             LblStatus.Text = _localizer.CurrentLanguage == "en"
-                ? $"✅ Object '{_lastTargetName}' erased successfully in {eraseInferMs} ms on {eraseDevice} (~{power.Watts:F1} W • {power.Joules:F3} J)! Background has been reconstructed."
-                : $"✅ Objet '{_lastTargetName}' effacé avec succès en {eraseInferMs} ms sur {eraseDevice} (~{power.Watts:F1} W • {power.Joules:F3} J) ! L'arrière-plan a été reconstitué.";
+                ? $"✅ Object '{_lastTargetName}' erased via {inpaintModel} in {eraseInferMs} ms (~{power.Watts:F1} W • {power.Joules:F3} J)! Background reconstructed locally."
+                : $"✅ Objet '{_lastTargetName}' effacé via {inpaintModel} en {eraseInferMs} ms (~{power.Watts:F1} W • {power.Joules:F3} J) ! Arrière-plan reconstitué en local.";
         }
         else
         {
@@ -973,13 +985,13 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
         if (TxtModelBadge != null)
         {
             TxtModelBadge.Text = _localizer.CurrentLanguage == "en"
-                ? "Models: YOLOv8n-Seg (Segmentation) + Inpainting"
-                : "Modèles : YOLOv8n-Seg (Segmentation) + Inpainting";
+                ? "Models: YOLOv8n-Seg + MI-GAN 512 (NPU Inpainting)"
+                : "Modèles : YOLOv8n-Seg + MI-GAN 512 (Inpainting NPU)";
             if (BadgeModelContainer != null)
             {
                 BadgeModelContainer.ToolTip = _localizer.CurrentLanguage == "en"
-                    ? "YOLOv8n-Seg object segmentation (OpenVINO IR / ONNX / Olive) combined with background reconstruction."
-                    : "Segmentation d'objets YOLOv8n-Seg (OpenVINO IR / ONNX / Olive) combinée à la reconstruction d'arrière-plan.";
+                    ? "YOLOv8n-Seg object segmentation + MI-GAN 512 neural background reconstruction (OpenVINO NPU / GPU / CPU)."
+                    : "Segmentation d'objets YOLOv8n-Seg + reconstruction neuronale MI-GAN 512 (OpenVINO NPU / GPU / CPU).";
             }
         }
 

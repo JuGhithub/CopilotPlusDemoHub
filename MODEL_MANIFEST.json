@@ -265,6 +265,28 @@
       "path": "models/whisper-base-fp16-ov/openvino_encoder_model.bin",
       "source_repository": "https://huggingface.co/OpenVINO/whisper-base-fp16-ov",
       "sha256": "9ee2fa771d004d1af47ffc7da0909f2025d43b7df05e5c92532d959b9c2db234"
+    },
+    {
+      "id": "migan-inpainting-onnx",
+      "name": "MI-GAN 512 Inpainting (ONNX)",
+      "purpose": "Reconstruction neuronale d'arrière-plan sans FFT (Gomme Magique NPU/GPU/CPU)",
+      "format": "ONNX",
+      "precision": "FP32/FP16",
+      "license": "MIT",
+      "architecture": [
+        "win-x64",
+        "win-arm64"
+      ],
+      "runtime": "OpenVINO / ONNXRuntime DirectML",
+      "validatedDevices": [
+        "Intel NPU",
+        "Arc GPU",
+        "DirectML GPU",
+        "Host CPU"
+      ],
+      "path": "models/inpainting/migan.onnx",
+      "source_repository": "https://huggingface.co/lxfater/inpaint-web",
+      "sha256": "bb7189b2523b8485d9dd6baa2e7e8bccce4493760daa33ffcd432f667945bf62"
     }
   ]
 }
