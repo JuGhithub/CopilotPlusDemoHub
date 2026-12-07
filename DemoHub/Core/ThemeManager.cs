@@ -296,9 +296,10 @@ public static class ThemeManager
         Color c = scb.Color;
         if (c.A == 0) return null; // Transparent
 
-        // Backdrop semi-transparent (#99040812) -> voile plus léger
-        if (c.A < 230 && c.R < 30 && c.G < 30 && c.B < 40)
+        // Backdrop semi-transparent (#99040812) -> voile plus léger (ne pas toucher aux micro-badges #22000000)
+        if (c.A >= 120 && c.A < 230 && c.R < 30 && c.G < 30 && c.B < 40)
             return new SolidColorBrush(Color.FromArgb(0x55, 0x0F, 0x17, 0x2A));
+        if (c.A < 120) return null;
 
         double luminance = (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255.0;
         if (luminance > 0.35) return null; // Déjà clair
