@@ -24,6 +24,7 @@ public partial class SourceDocumentViewerWindow : Window
         string? icon = "📄")
     {
         InitializeComponent();
+        Loaded += (_, _) => ThemeManager.ApplyCurrentThemeTo(this);
 
         _fullContent = content ?? string.Empty;
         _filePath = filePath;

@@ -76,6 +76,9 @@
     <None Include="..\Data\**\*.*" Link="Data\%(RecursiveDir)%(Filename)%(Extension)">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Include="..\docs\Tableau_Comparatif_CPU_GPU_NPU.html" Link="docs\Tableau_Comparatif_CPU_GPU_NPU.html">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>

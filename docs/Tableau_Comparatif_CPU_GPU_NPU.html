@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Copilot+ PC Demo Hub — CPU / GPU / NPU Matrix (FR / EN)</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #111827;
+      --card: #162033;
+      --card-hover: #1c2942;
+      --border: #26354d;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --cpu: #38bdf8;
+      --cpu-bg: rgba(56, 189, 248, 0.12);
+      --gpu: #f59e0b;
+      --gpu-bg: rgba(245, 158, 11, 0.12);
+      --npu: #10b981;
+      --npu-bg: rgba(16, 185, 129, 0.14);
+      --gov: #a5b4fc;
+      --gov-bg: rgba(165, 180, 252, 0.14);
+      --accent: #0284c7;
+    }
+
+    body.light {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --card: #ffffff;
+      --card-hover: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --cpu: #0369a1;
+      --cpu-bg: rgba(3, 105, 161, 0.1);
+      --gpu: #b45309;
+      --gpu-bg: rgba(180, 83, 9, 0.1);
+      --npu: #047857;
+      --npu-bg: rgba(4, 120, 87, 0.1);
+      --gov: #4338ca;
+      --gov-bg: rgba(67, 56, 202, 0.1);
+      --accent: #0284c7;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 32px 48px;
+    }
+
+    .container { max-width: 1680px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 22px 26px;
+      background: linear-gradient(135deg, rgba(16, 29, 53, 0.95), rgba(10, 35, 58, 0.92));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 20px;
+    }
+    body.light header { background: linear-gradient(135deg, #e0f2fe, #f0fdf4); }
+
+    .title-block h1 { margin: 0; font-size: 1.65rem; letter-spacing: -0.02em; }
+    .title-block p { margin: 6px 0 0; color: var(--text-muted); font-size: 0.95rem; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button.btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button.btn:hover { border-color: var(--cpu); background: var(--card-hover); }
+    button.btn.primary { background: var(--accent); border-color: var(--cpu); color: #fff; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .summary-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .summary-card h3 { margin: 0 0 6px; font-size: 1rem; }
+    .summary-card.cpu { border-top: 3px solid var(--cpu); }
+    .summary-card.gpu { border-top: 3px solid var(--gpu); }
+    .summary-card.npu { border-top: 3px solid var(--npu); }
+    .summary-card p { margin: 0; font-size: 0.9rem; color: var(--text-muted); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      background: var(--card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 7px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active { background: var(--accent); color: #fff; border-color: var(--cpu); }
+
+    .search-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      color: var(--text);
+      font-size: 0.9rem;
+      min-width: 280px;
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--cpu); }
+
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow-x: auto;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 1120px; }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #0d1526;
+      color: #e2e8f0;
+      text-align: left;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 15px 14px;
+      border-bottom: 2px solid var(--border);
+    }
+    body.light thead th { background: #e2e8f0; color: #0f172a; }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background 0.12s ease; }
+    tbody tr:hover { background: var(--card-hover); }
+    tbody tr.section-row { background: rgba(2, 132, 199, 0.12); }
+    tbody tr.section-row td {
+      font-weight: 800;
+      font-size: 0.88rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--cpu);
+      padding: 11px 16px;
+    }
+    td { padding: 14px; vertical-align: top; font-size: 0.9rem; }
+    .demo-name { font-weight: 700; font-size: 0.98rem; margin-bottom: 4px; }
+    .demo-models { font-size: 0.8rem; color: var(--text-muted); font-family: Consolas, monospace; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      white-space: nowrap;
+    }
+    .badge.npu { background: var(--npu-bg); color: var(--npu); border: 1px solid var(--npu); }
+    .badge.gpu { background: var(--gpu-bg); color: var(--gpu); border: 1px solid var(--gpu); }
+    .badge.cpu { background: var(--cpu-bg); color: var(--cpu); border: 1px solid var(--cpu); }
+    .badge.gov { background: var(--gov-bg); color: var(--gov); border: 1px solid var(--gov); }
+    .pitch { font-size: 0.86rem; color: var(--text-muted); margin-top: 4px; font-style: italic; }
+
+    .col-demo { width: 17%; }
+    .col-cpu { width: 19%; }
+    .col-gpu { width: 19%; }
+    .col-npu { width: 22%; }
+    .col-rec { width: 23%; }
+
+    footer {
+      margin-top: 18px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media print {
+      body { background: #fff; color: #000; padding: 10px; }
+      .actions, .toolbar { display: none !important; }
+      .table-wrap { box-shadow: none; overflow: visible; }
+      table { min-width: 0; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-block">
+        <h1 id="hdrTitle"></h1>
+        <p id="hdrSub"></p>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="btnFullscreen" onclick="toggleFullscreen()"></button>
+        <button class="btn" id="btnLang" onclick="toggleLang()"></button>
+        <button class="btn" id="btnTheme" onclick="toggleTheme()"></button>
+        <button class="btn" id="btnPrint" onclick="window.print()"></button>
+      </div>
+    </header>
+
+    <section class="summary-grid">
+      <div class="summary-card cpu">
+        <h3 style="color: var(--cpu);" id="cardCpuTitle"></h3>
+        <p id="cardCpuDesc"></p>
+      </div>
+      <div class="summary-card gpu">
+        <h3 style="color: var(--gpu);" id="cardGpuTitle"></h3>
+        <p id="cardGpuDesc"></p>
+      </div>
+      <div class="summary-card npu">
+        <h3 style="color: var(--npu);" id="cardNpuTitle"></h3>
+        <p id="cardNpuDesc"></p>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div class="pills" id="categoryPills">
+        <button class="pill active" data-cat="all" id="pillAll"></button>
+        <button class="pill" data-cat="business" id="pillBus"></button>
+        <button class="pill" data-cat="silicon" id="pillSil"></button>
+        <button class="pill" data-cat="governance" id="pillGov"></button>
+      </div>
+      <input type="text" id="searchInput" class="search-box" />
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-demo" id="thDemo"></th>
+            <th class="col-cpu" id="thCpu"></th>
+            <th class="col-gpu" id="thGpu"></th>
+            <th class="col-npu" id="thNpu"></th>
+            <th class="col-rec" id="thRec"></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <footer>
+      <span id="ftrLeft"></span>
+      <span id="ftrRight"></span>
+    </footer>
+  </div>
+
+  <script>
+    let lang = "fr";
+    let currentCategory = "all";
+
+    const uiStrings = {
+      fr: {
+        hdrTitle: "⚡ Copilot+ PC Demo Hub — Matrice Comparative CPU / GPU / NPU",
+        hdrSub: "Analyse complète des 14 modules réels (Foundry Local / Phi-4-mini, OpenVINO, DirectML, ONNX Runtime, Olive, SQLite & MXC)",
+        btnFullscreen: "⛶ Plein écran",
+        btnLang: "🇫🇷 FR ⇄ 🇬🇧 EN",
+        btnTheme: "🌓 Clair / Sombre",
+        btnPrint: "🖨️ PDF / Imprimer",
+        cardCpuTitle: "💻 CPU — Logique Déterministe & Contrôle",
+        cardCpuDesc: "Indispensable pour les calculs exacts (règles d'assurance F03, vétusté C12, ratios financiers, SQLite, MXC, orchestration). Universel en secours mais vite énergivore sur l'IA lourde.",
+        cardGpuTitle: "🎮 GPU (iGPU Arc / Adreno) — Vitesse Brute & Rafales",
+        cardGpuDesc: "Idéal pour les pics ponctuels : diffusion d'images (Avatar 3D), OCR par lots, ou pré-remplissage (prefill) de très longs prompts RAG. Rapide mais 20–35 W.",
+        cardNpuTitle: "⚡ NPU (AI Boost / Hexagon) — IA Continue, Mobile & Sobre",
+        cardNpuDesc: "Conçu pour l'IA soutenue toute la journée (assistants métiers Phi-4, Whisper en réunion, vision caméra Always-On, terrain sur batterie) : 3–8 W, silencieux, libère CPU/GPU.",
+        pillAll: "✨ Toutes (14)",
+        pillBus: "🏢 Métiers (6)",
+        pillSil: "⚡ Silicium & Multimodal (7)",
+        pillGov: "🛡️ Gouvernance IT (1)",
+        searchPlaceholder: "🔍 Filtrer (Assurance, NPU, Whisper, OCR, MXC...)",
+        thDemo: "Démo & Moteurs",
+        thCpu: "💻 Intérêt CPU",
+        thGpu: "🎮 Intérêt GPU",
+        thNpu: "⚡ Intérêt NPU",
+        thRec: "🏆 Recommandation & Pitch Client",
+        secBusiness: "🏢 1. Cas d'usage Métiers (SLM Phi-4-mini + Moteurs locaux)",
+        secSilicon: "⚡ 2. Démonstrations Silicium & Multimodal",
+        secGovernance: "🛡️ 3. Gouvernance, Audit Flotte & Contrôle IT",
+        empty: "Aucune démo ne correspond à votre recherche.",
+        ftrLeft: "Copilot+ PC Demo Hub • Référentiel technique avant-vente (100 % hors-ligne)",
+        ftrRight: "Astuce : touche F11 ou bouton Plein écran pour projeter en rendez-vous client."
+      },
+      en: {
+        hdrTitle: "⚡ Copilot+ PC Demo Hub — CPU / GPU / NPU Comparison Matrix",
+        hdrSub: "Complete analysis of all 14 real modules (Foundry Local / Phi-4-mini, OpenVINO, DirectML, ONNX Runtime, Olive, SQLite & MXC)",
+        btnFullscreen: "⛶ Fullscreen",
+        btnLang: "🇬🇧 EN ⇄ 🇫🇷 FR",
+        btnTheme: "🌓 Light / Dark",
+        btnPrint: "🖨️ PDF / Print",
+        cardCpuTitle: "💻 CPU — Deterministic Logic & Control",
+        cardCpuDesc: "Essential for exact calculations (insurance F03 rules, C12 depreciation, financial ratios, SQLite, MXC, orchestration). Universal fallback but power-hungry on heavy AI.",
+        cardGpuTitle: "🎮 GPU (Arc / Adreno iGPU) — Peak Speed & Bursts",
+        cardGpuDesc: "Ideal for short heavy bursts: image diffusion (3D Avatar), batch OCR, or prefill on very long RAG prompts. Highest peak speed, but 20–35 W draw.",
+        cardNpuTitle: "⚡ NPU (AI Boost / Hexagon) — Sustained, Mobile & Always-On AI",
+        cardNpuDesc: "Built for all-day sustained AI (Phi-4 business assistants, meeting Whisper, Always-On camera vision, field battery work): 3–8 W, silent fan, keeps CPU/GPU free.",
+        pillAll: "✨ All (14)",
+        pillBus: "🏢 Business (6)",
+        pillSil: "⚡ Silicon & Multimodal (7)",
+        pillGov: "🛡️ IT Governance (1)",
+        searchPlaceholder: "🔍 Filter (Insurance, NPU, Whisper, OCR, MXC...)",
+        thDemo: "Demo & Engines",
+        thCpu: "💻 CPU Value",
+        thGpu: "🎮 GPU Value",
+        thNpu: "⚡ NPU Value",
+        thRec: "🏆 Recommendation & Customer Pitch",
+        secBusiness: "🏢 1. Business Use Cases (Phi-4-mini SLM + Local Engines)",
+        secSilicon: "⚡ 2. Silicon & Multimodal Demonstrations",
+        secGovernance: "🛡️ 3. Fleet Governance, Audit & IT Control",
+        empty: "No demo matches your search.",
+        ftrLeft: "Copilot+ PC Demo Hub • Technical Pre-Sales Matrix (100% offline)",
+        ftrRight: "Tip: press F11 or click Fullscreen to present in customer meetings."
+      }
+    };
+
+    const demos = [
+      {
+        cat: "business",
+        nameFr: "🏢 Opérations & CVC", nameEn: "🏢 Operations & HVAC",
+        models: "Phi-4-mini (Foundry Local)",
+        cpuFr: "Solution universelle de repli, mais chauffe vite et vide la batterie sur le terrain.",
+        cpuEn: "Universal fallback, but heats up quickly and drains battery in field work.",
+        gpuFr: "Bon débit en rafale et prefill rapide, mais 20–35 W et ventilateur audible.",
+        gpuEn: "Fast burst throughput and prefill, but 20–35 W draw and audible fan.",
+        npuFr: "Optimal sur le terrain : inférence fluide à ~3–8 W, silencieux, autonomie préservée.",
+        npuEn: "Optimal in the field: smooth ~3–8 W inference, silent operation, full-day battery.",
+        badgeFr: "⚡ NPU Recommandé", badgeEn: "⚡ NPU Recommended", cls: "npu",
+        pitchFr: "« Maintenance terrain déconnectée toute la journée sans vider la batterie. »",
+        pitchEn: "\"Offline field maintenance all day without draining battery.\""
+      },
+      {
+        cat: "business",
+        nameFr: "⚙️ Ingénierie & RAG", nameEn: "⚙️ Engineering & RAG",
+        models: "RAG Local + Phi-4-mini",
+        cpuFr: "Recherche lexicale / indexation rapide ; génération lente sur longs extraits.",
+        cpuEn: "Fast lexical indexing/retrieval; slower generation on long excerpts.",
+        gpuFr: "Excellent sur très longs prompts techniques (prefill rapide des extraits RAG).",
+        gpuEn: "Excellent on very long technical prompts (fast prefill over RAG chunks).",
+        npuFr: "Très efficace en usage continu discret (fenêtrage RAG maîtrisé sous 4096 tokens NPU).",
+        npuEn: "Very efficient for continuous quiet usage (RAG chunking kept under 4096-token NPU limit).",
+        badgeFr: "⚡ NPU / 🎮 GPU (gros contextes)", badgeEn: "⚡ NPU / 🎮 GPU (large contexts)", cls: "npu",
+        pitchFr: "« Recherche documentaire industrielle 100 % souveraine sans envoi au cloud. »",
+        pitchEn: "\"100% sovereign industrial documentation search with zero cloud.\""
+      },
+      {
+        cat: "business",
+        nameFr: "📋 Assurance Sinistres (Julien Assurances)", nameEn: "📋 Insurance Claims (Julien Assurances)",
+        models: "Règles C# (JA-OPS-2026-V1) + RAG + Phi-4-mini",
+        cpuFr: "Indispensable pour le moteur déterministe (< 1 ms) : clauses, vétusté C12, plafonds, franchises F03 et contrôle photo.",
+        cpuEn: "Essential for deterministic engine (< 1 ms): clauses, C12 depreciation, caps, F03 deductibles, and photo check.",
+        gpuFr: "Rapide pour le prefill dossier + clauses en pic de charge.",
+        gpuEn: "Fast prefill for full claim dossiers and clause sets under peak load.",
+        npuFr: "Idéal pour le poste gestionnaire toute la journée : rédaction synthèses & messages clients D09 sans cloud (RGPD A07).",
+        npuEn: "Ideal for all-day claims handler workstations: local synthesis & D09 client drafts with zero cloud (GDPR A07).",
+        badgeFr: "💻 CPU (Règles) + ⚡ NPU (Phi-4)", badgeEn: "💻 CPU (Rules) + ⚡ NPU (Phi-4)", cls: "npu",
+        pitchFr: "« Zéro hallucination chiffrée (CPU) + rédaction IA locale sobre (NPU). »",
+        pitchEn: "\"Zero numeric hallucination (CPU) + efficient local AI drafting (NPU).\""
+      },
+      {
+        cat: "business",
+        nameFr: "💼 Services Financiers", nameEn: "💼 Financial Services",
+        models: "Calculs ratios déterministes C# + Phi-4-mini",
+        cpuFr: "Indispensable pour l'exactitude mathématique des ratios (EBE, marge, levier dette).",
+        cpuEn: "Essential for exact financial math (EBITDA, margin, debt leverage).",
+        gpuFr: "Très réactif pour synthétiser ponctuellement un dossier volumineux.",
+        gpuEn: "Very responsive for ad-hoc synthesis of large financial filings.",
+        npuFr: "Optimal pour les analystes mobiles sur dossiers M&A confidentiels hors-ligne.",
+        npuEn: "Optimal for mobile analysts working on confidential M&A dossiers offline.",
+        badgeFr: "💻 CPU (Calculs) + ⚡ NPU (Synthèse)", badgeEn: "💻 CPU (Math) + ⚡ NPU (Synthesis)", cls: "npu",
+        pitchFr: "« Calculs financiers exacts et synthèse confidentielle 100 % sur le PC. »",
+        pitchEn: "\"Exact financial math and confidential synthesis 100% on-device.\""
+      },
+      {
+        cat: "business",
+        nameFr: "🩺 Consultation Médicale", nameEn: "🩺 Medical Consultation",
+        models: "SLM Phi-4-mini • NLU • Agentique",
+        cpuFr: "Orchestration du workflow agentique et pré-traitement NLU structuré.",
+        cpuEn: "Agentic workflow orchestration and structured NLU pre-processing.",
+        gpuFr: "Rapide pour enchaîner plusieurs appels SLM dans un pipeline multi-étapes.",
+        gpuEn: "Fast when chaining multiple SLM calls in a multi-step pipeline.",
+        npuFr: "Idéal en cabinet médical : silence absolu, zéro nuage, secret médical préservé.",
+        npuEn: "Ideal in medical offices: dead silent, zero cloud, full patient confidentiality.",
+        badgeFr: "⚡ NPU / 🎮 GPU (multi-étapes)", badgeEn: "⚡ NPU / 🎮 GPU (multi-step)", cls: "npu",
+        pitchFr: "« Comparer SLM, NLU et Agentique en local avec confidentialité santé totale. »",
+        pitchEn: "\"Compare SLM, NLU, and Agentic workflows locally with full health privacy.\""
+      },
+      {
+        cat: "business",
+        nameFr: "🔀 IA Hybride (Local & Azure OpenAI)", nameEn: "🔀 Hybrid AI (Local & Azure OpenAI)",
+        models: "Phi-4-mini Local + Quality Gate + Azure OpenAI",
+        cpuFr: "Exécution du Quality Gate et du routage gouverné vers Azure OpenAI.",
+        cpuEn: "Runs the Quality Gate and governed routing toward Azure OpenAI.",
+        gpuFr: "Accélère les requêtes locales complexes avant escalade éventuelle.",
+        gpuEn: "Accelerates complex local tasks before optional cloud escalation.",
+        npuFr: "Cœur du modèle économique Local-First : ~80 % des requêtes traitées à coût marginal nul sur le PC.",
+        npuEn: "Core of Local-First economics: ~80% of requests handled at zero marginal API cost on-device.",
+        badgeFr: "⚡ NPU + ☁️ Azure OpenAI", badgeEn: "⚡ NPU + ☁️ Azure OpenAI", cls: "npu",
+        pitchFr: "« Réduire drastiquement la facture API cloud tout en gardant la puissance frontier. »",
+        pitchEn: "\"Slash cloud API bills while preserving frontier power when needed.\""
+      },
+      {
+        cat: "silicon",
+        nameFr: "🔋 Benchmark Watts & Énergie", nameEn: "🔋 Power & Energy Benchmark",
+        models: "Phi-4-mini + Capteurs télémétrie énergie",
+        cpuFr: "Référence « avant » : débit plus faible et coût énergétique (Joules/token) élevé.",
+        cpuEn: "Baseline 'before': lower throughput and higher energy cost (Joules/token).",
+        gpuFr: "Référence « vitesse brute » : souvent le plus rapide en tok/s, mais pics de Watts élevés.",
+        gpuEn: "Raw speed baseline: often highest tok/s, but high Wattage spikes.",
+        npuFr: "Star de la démo : meilleur ratio Tokens / Joule, très basse puissance, autonomie maximale.",
+        npuEn: "Star of the demo: best Tokens/Joule ratio, ultra-low power, max battery life.",
+        badgeFr: "⚡ NPU vs 🎮 GPU vs 💻 CPU", badgeEn: "⚡ NPU vs 🎮 GPU vs 💻 CPU", cls: "npu",
+        pitchFr: "« Preuve visuelle et chiffrée en direct de l'efficacité énergétique du NPU. »",
+        pitchEn: "\"Live quantified proof of NPU power efficiency.\""
+      },
+      {
+        cat: "silicon",
+        nameFr: "🧪 Laboratoire Olive AI", nameEn: "🧪 Olive AI Optimization Lab",
+        models: "Microsoft Olive (ONNX / INT4 / FP16)",
+        cpuFr: "Exécute le pipeline d'optimisation et sert de référence FP32 non quantifiée.",
+        cpuEn: "Runs the optimization pipeline and serves as unquantized FP32 baseline.",
+        gpuFr: "Bénéficie fortement des graphes ONNX FP16 compilés pour DirectML.",
+        gpuEn: "Strongly benefits from ONNX FP16 graphs compiled for DirectML.",
+        npuFr: "Cible majeure de la quantification INT4 / OpenVINO pour l'exécution basse consommation.",
+        npuEn: "Key target of INT4 / OpenVINO quantization for low-power execution.",
+        badgeFr: "⚡ NPU / 🎮 GPU", badgeEn: "⚡ NPU / 🎮 GPU", cls: "npu",
+        pitchFr: "« Montrer que l'optimisation logicielle (Olive) libère tout le potentiel du silicium. »",
+        pitchEn: "\"Show how software optimization (Olive) unlocks silicon performance.\""
+      },
+      {
+        cat: "silicon",
+        nameFr: "🎙️ Transcription Vocale (Whisper)", nameEn: "🎙️ Voice Transcription (Whisper)",
+        models: "Whisper-large-v3-turbo (OpenVINO) + VoxCeleb (ONNX)",
+        cpuFr: "Nécessaire pour la capture micro, le découpage audio et le repli de diarisation.",
+        cpuEn: "Needed for microphone capture, audio chunking, and diarization fallback.",
+        gpuFr: "Accélère la diarisation (DirectML) et le traitement batch de longs fichiers audio.",
+        gpuEn: "Accelerates speaker diarization (DirectML) and batch audio processing.",
+        npuFr: "Cas d'usage roi du NPU : écoute et transcription continue d'une réunion d'1h+ sans chauffer ni ralentir le PC.",
+        npuEn: "Killer NPU use case: continuous 1h+ meeting transcription with zero fan noise or CPU lag.",
+        badgeFr: "⚡ NPU Roi (Always-On Audio)", badgeEn: "⚡ NPU King (Always-On Audio)", cls: "npu",
+        pitchFr: "« Audio temps réel permanent en réunion sans aucun impact sur Teams/Office. »",
+        pitchEn: "\"Continuous real-time meeting audio without slowing down Teams/Office.\""
+      },
+      {
+        cat: "silicon",
+        nameFr: "🎨 Studio Avatar Cartoon 3D", nameEn: "🎨 Cartoon 3D Avatar Studio",
+        models: "Diffusion LCM Dreamshaper (OpenVINO GenAI)",
+        cpuFr: "Très lent sur la génération d'image par diffusion (plusieurs dizaines de secondes).",
+        cpuEn: "Very slow for diffusion image generation (tens of seconds).",
+        gpuFr: "Très rapide pour la diffusion 512×512 grâce à la bande passante mémoire élevée.",
+        gpuEn: "Very fast for 512×512 diffusion thanks to high memory bandwidth.",
+        npuFr: "Exécutable sur NPU (avec cache compilé OpenVINO) : démonstration forte de sobriété.",
+        npuEn: "Runs on NPU (with compiled OpenVINO cache): strong low-power generative demo.",
+        badgeFr: "🎮 GPU (Vitesse) / ⚡ NPU (Sobriété)", badgeEn: "🎮 GPU (Speed) / ⚡ NPU (Efficiency)", cls: "gpu",
+        pitchFr: "« Génération d'images par diffusion 100 % locale sur PC portable. »",
+        pitchEn: "\"100% local generative image diffusion on a laptop.\""
+      },
+      {
+        cat: "silicon",
+        nameFr: "🧹 Gomme Magique & Inpainting", nameEn: "🧹 Magic Eraser & Inpainting",
+        models: "YOLOv8n-Seg (OpenVINO / DirectML) + Inpainting",
+        cpuFr: "Rapide pour l'algorithme d'inpainting léger (Telea) et la manipulation d'image.",
+        cpuEn: "Fast for lightweight inpainting (Telea) and image post-processing.",
+        gpuFr: "Très rapide en segmentation DirectML et reconstruction visuelle.",
+        gpuEn: "Very fast DirectML segmentation and visual reconstruction.",
+        npuFr: "Latence quasi instantanée et basse consommation sur YOLOv8n-Seg OpenVINO FP16.",
+        npuEn: "Near-instant latency and low power on YOLOv8n-Seg OpenVINO FP16.",
+        badgeFr: "⚡ NPU (Seg.) + 💻/🎮 (Inpainting)", badgeEn: "⚡ NPU (Seg.) + 💻/🎮 (Inpainting)", cls: "npu",
+        pitchFr: "« Détection d'objet et retouche photo instantanées sans envoyer l'image en ligne. »",
+        pitchEn: "\"Instant offline AI object removal and photo retouching.\""
+      },
+      {
+        cat: "silicon",
+        nameFr: "📑 Studio PDF & OCR Souverain", nameEn: "📑 Sovereign PDF & OCR Studio",
+        models: "PP-OCRv4 (ONNX DirectML / OpenVINO) + Phi-4",
+        cpuFr: "Extraction texte PDF natif, découpage pages et structuration finale.",
+        cpuEn: "Native PDF text extraction, page splitting, and final structuring.",
+        gpuFr: "Très performant pour l'OCR intensif sur gros lots de documents scannés (DirectML).",
+        gpuEn: "High throughput for intensive OCR on large batches of scanned pages (DirectML).",
+        npuFr: "Idéal pour l'OCR continu discret couplé à la synthèse Phi-4 sur documents sensibles.",
+        npuEn: "Ideal for quiet continuous OCR paired with Phi-4 synthesis on sensitive files.",
+        badgeFr: "🎮 GPU (OCR batch) + ⚡ NPU (Synthèse)", badgeEn: "🎮 GPU (Batch OCR) + ⚡ NPU (Synthesis)", cls: "gpu",
+        pitchFr: "« Dématérialisation et extraction intelligente zéro-cloud pour documents confidentiels. »",
+        pitchEn: "\"Zero-cloud document digitization and structured extraction.\""
+      },
+      {
+        cat: "silicon",
+        nameFr: "🛡️ Contrôle d'Accès & Anti-Spoof", nameEn: "🛡️ Access Control & Anti-Spoof",
+        models: "YOLOv8s-World (OpenVINO / DirectML)",
+        cpuFr: "Capture webcam et logique sécurité ; trop lourd seul en flux continu.",
+        cpuEn: "Webcam capture and security logic; too heavy alone for continuous video.",
+        gpuFr: "Haut FPS sur flux vidéo exigeant.",
+        gpuEn: "High FPS on demanding video streams.",
+        npuFr: "Cas d'usage roi « Always-On Vision » : surveillance caméra continue sans mobiliser CPU ni GPU.",
+        npuEn: "Killer 'Always-On Vision' use case: continuous camera monitoring with zero CPU/GPU drag.",
+        badgeFr: "⚡ NPU Roi (Always-On Vision)", badgeEn: "⚡ NPU King (Always-On Vision)", cls: "npu",
+        pitchFr: "« Vision sécurité continue en arrière-plan sans ralentir le poste. »",
+        pitchEn: "\"Continuous background security vision without slowing down the PC.\""
+      },
+      {
+        cat: "governance",
+        nameFr: "🛡️ Télémétrie, Audit Flotte & Isolation MXC", nameEn: "🛡️ Fleet Telemetry, Audit & MXC Isolation",
+        models: "SQLite + Microsoft.Mxc.Sdk v1.1.0",
+        cpuFr: "100 % CPU : journal d'audit SQLite, KPI FinOps/ESG, export CSV/SIEM et suivi d'isolation Microsoft MXC.",
+        cpuEn: "100% CPU: SQLite audit log, FinOps/ESG KPIs, CSV/SIEM export, and Microsoft MXC isolation tracking.",
+        gpuFr: "Non utilisé pour l'exécution (suivi uniquement en KPI d'usage).",
+        gpuEn: "Not used for execution (tracked as usage KPI only).",
+        npuFr: "Non utilisé pour l'exécution (taux d'adoption NPU et économies suivis en KPI).",
+        npuEn: "Not used for execution (NPU adoption rate and savings tracked as KPI).",
+        badgeFr: "💻 CPU • Gouvernance DSI/RSSI", badgeEn: "💻 CPU • CIO/CISO Governance", cls: "gov",
+        pitchFr: "« Pilotage DSI/RSSI : preuve chiffrée d'adoption NPU, ROI cloud, ESG et isolation MXC. »",
+        pitchEn: "\"CIO/CISO governance: quantified NPU adoption, cloud ROI, ESG, and MXC isolation.\""
+      }
+    ];
+
+    const tbody = document.getElementById("tableBody");
+    const searchInput = document.getElementById("searchInput");
+
+    function applyUiStrings() {
+      const s = uiStrings[lang];
+      document.documentElement.lang = lang;
+      document.getElementById("hdrTitle").textContent = s.hdrTitle;
+      document.getElementById("hdrSub").textContent = s.hdrSub;
+      document.getElementById("btnFullscreen").textContent = s.btnFullscreen;
+      document.getElementById("btnLang").textContent = s.btnLang;
+      document.getElementById("btnTheme").textContent = s.btnTheme;
+      document.getElementById("btnPrint").textContent = s.btnPrint;
+      document.getElementById("cardCpuTitle").textContent = s.cardCpuTitle;
+      document.getElementById("cardCpuDesc").textContent = s.cardCpuDesc;
+      document.getElementById("cardGpuTitle").textContent = s.cardGpuTitle;
+      document.getElementById("cardGpuDesc").textContent = s.cardGpuDesc;
+      document.getElementById("cardNpuTitle").textContent = s.cardNpuTitle;
+      document.getElementById("cardNpuDesc").textContent = s.cardNpuDesc;
+      document.getElementById("pillAll").textContent = s.pillAll;
+      document.getElementById("pillBus").textContent = s.pillBus;
+      document.getElementById("pillSil").textContent = s.pillSil;
+      document.getElementById("pillGov").textContent = s.pillGov;
+      searchInput.placeholder = s.searchPlaceholder;
+      document.getElementById("thDemo").textContent = s.thDemo;
+      document.getElementById("thCpu").textContent = s.thCpu;
+      document.getElementById("thGpu").textContent = s.thGpu;
+      document.getElementById("thNpu").textContent = s.thNpu;
+      document.getElementById("thRec").textContent = s.thRec;
+      document.getElementById("ftrLeft").textContent = s.ftrLeft;
+      document.getElementById("ftrRight").textContent = s.ftrRight;
+    }
+
+    function render() {
+      applyUiStrings();
+      const s = uiStrings[lang];
+      const q = searchInput.value.trim().toLowerCase();
+      tbody.innerHTML = "";
+
+      const sectionTitles = {
+        business: s.secBusiness,
+        silicon: s.secSilicon,
+        governance: s.secGovernance
+      };
+
+      const order = ["business", "silicon", "governance"];
+      let totalShown = 0;
+
+      order.forEach(cat => {
+        if (currentCategory !== "all" && currentCategory !== cat) return;
+        const rows = demos.filter(d => {
+          if (d.cat !== cat) return false;
+          if (!q) return true;
+          const name = lang === "en" ? d.nameEn : d.nameFr;
+          const cpu = lang === "en" ? d.cpuEn : d.cpuFr;
+          const gpu = lang === "en" ? d.gpuEn : d.gpuFr;
+          const npu = lang === "en" ? d.npuEn : d.npuFr;
+          const badge = lang === "en" ? d.badgeEn : d.badgeFr;
+          const pitch = lang === "en" ? d.pitchEn : d.pitchFr;
+          return `${name} ${d.models} ${cpu} ${gpu} ${npu} ${badge} ${pitch}`.toLowerCase().includes(q);
+        });
+
+        if (rows.length === 0) return;
+
+        const secTr = document.createElement("tr");
+        secTr.className = "section-row";
+        secTr.innerHTML = `<td colspan="5">${sectionTitles[cat]}</td>`;
+        tbody.appendChild(secTr);
+
+        rows.forEach(d => {
+          totalShown++;
+          const name = lang === "en" ? d.nameEn : d.nameFr;
+          const cpu = lang === "en" ? d.cpuEn : d.cpuFr;
+          const gpu = lang === "en" ? d.gpuEn : d.gpuFr;
+          const npu = lang === "en" ? d.npuEn : d.npuFr;
+          const badge = lang === "en" ? d.badgeEn : d.badgeFr;
+          const pitch = lang === "en" ? d.pitchEn : d.pitchFr;
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>
+              <div class="demo-name">${name}</div>
+              <div class="demo-models">${d.models}</div>
+            </td>
+            <td>${cpu}</td>
+            <td>${gpu}</td>
+            <td>${npu}</td>
+            <td>
+              <div><span class="badge ${d.cls}">${badge}</span></div>
+              <div class="pitch">${pitch}</div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      });
+
+      if (totalShown === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:32px; color:var(--text-muted);">${s.empty}</td></tr>`;
+      }
+    }
+
+    document.querySelectorAll("#categoryPills .pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#categoryPills .pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentCategory = btn.dataset.cat;
+        render();
+      });
+    });
+
+    searchInput.addEventListener("input", render);
+    function toggleLang() { lang = lang === "fr" ? "en" : "fr"; render(); }
+    function toggleTheme() { document.body.classList.toggle("light"); }
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+
+    render();
+  </script>
+</body>
+</html>

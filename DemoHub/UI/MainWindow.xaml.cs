@@ -28,12 +28,16 @@ public sealed class DemoCatalogItem
 
     public Visibility ActiveBadgeVisibility => IsActive ? Visibility.Visible : Visibility.Collapsed;
     public Brush DrawerItemBackground => IsActive
-        ? new SolidColorBrush(Color.FromRgb(0x13, 0x29, 0x45))
+        ? (ThemeManager.CurrentTheme == AppThemeMode.Light
+            ? new SolidColorBrush(Color.FromRgb(0xE0, 0xF2, 0xFE))
+            : new SolidColorBrush(Color.FromRgb(0x13, 0x29, 0x45)))
         : Brushes.Transparent;
     public Brush DrawerItemBorderBrush => IsActive
-        ? new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8))
+        ? new SolidColorBrush(Color.FromRgb(0x02, 0x84, 0xC7))
         : (Category == "governance"
-            ? new SolidColorBrush(Color.FromRgb(0x1E, 0x3A, 0x5F))
+            ? (ThemeManager.CurrentTheme == AppThemeMode.Light
+                ? new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1))
+                : new SolidColorBrush(Color.FromRgb(0x1E, 0x3A, 0x5F)))
             : Brushes.Transparent);
     public Thickness DrawerItemBorderThickness => IsActive
         ? new Thickness(3, 1, 1, 1)
@@ -209,6 +213,8 @@ public partial class MainWindow : Window
         {
             TxtCatalogSearch.Text = string.Empty;
         }
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => ThemeManager.ApplyCurrentThemeTo(BurgerDrawerPanel)));
     }
 
     private void CloseCatalogOverlay()
@@ -656,6 +662,12 @@ public partial class MainWindow : Window
 
         RebuildCatalogItems();
 
+        if (ViewContainer.Content is DependencyObject viewRoot)
+        {
+            ThemeManager.ApplyCurrentThemeTo(viewRoot);
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => ThemeManager.ApplyCurrentThemeTo(viewRoot)));
+        }
+
         if (closeOverlay)
         {
             CloseCatalogOverlay();
@@ -806,8 +818,28 @@ public partial class MainWindow : Window
         _hybridAiView?.ApplyLocalization(_localizer);
 
         UpdateLanguageToggleUi();
+        UpdateThemeToggleUi();
 
         CheckServerStatusAsync();
+    }
+
+    private void BtnThemeToggle_Click(object sender, RoutedEventArgs e)
+    {
+        ThemeManager.ToggleTheme();
+        RebuildCatalogItems();
+        UpdateThemeToggleUi();
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => ThemeManager.ApplyCurrentThemeTo(this)));
+    }
+
+    private void UpdateThemeToggleUi()
+    {
+        if (BtnThemeToggle == null || IconThemeToggle == null) return;
+        bool isEn = _localizer?.CurrentLanguage == "en";
+        bool isLight = ThemeManager.CurrentTheme == AppThemeMode.Light;
+        IconThemeToggle.Text = isLight ? "🌙" : "☀️";
+        BtnThemeToggle.ToolTip = isLight
+            ? (isEn ? "Switch to Dark Theme" : "Passer en Thème Sombre")
+            : (isEn ? "Switch to Light Theme" : "Passer en Thème Clair");
     }
 
     private async void CheckServerStatusAsync()

@@ -4,14 +4,14 @@
              StartupUri="MainWindow.xaml">
     <Application.Resources>
         <ResourceDictionary>
-            <!-- Modern Windows 11 Copilot+ Dark Palette -->
+            <!-- Modern Windows 11 Copilot+ Palette (Switched dynamically by ThemeManager) -->
             <SolidColorBrush x:Key="BgDarkBrush" Color="#0B0F19" />
             <SolidColorBrush x:Key="SidebarBgBrush" Color="#0F172A" />
             <SolidColorBrush x:Key="CardBgBrush" Color="#1E293B" />
             <SolidColorBrush x:Key="CardBgHoverBrush" Color="#28354E" />
             <SolidColorBrush x:Key="CardBorderBrush" Color="#334155" />
             <SolidColorBrush x:Key="InputBgBrush" Color="#0F172A" />
-            
+
             <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F8FAFC" />
             <SolidColorBrush x:Key="TextSecondaryBrush" Color="#94A3B8" />
             <SolidColorBrush x:Key="TextMutedBrush" Color="#64748B" />
@@ -24,10 +24,20 @@
             <SolidColorBrush x:Key="DangerRedBrush" Color="#EF4444" />
             <SolidColorBrush x:Key="CpuIndigoBrush" Color="#6366F1" />
 
+            <!-- Dynamic Theme Surfaces -->
+            <SolidColorBrush x:Key="DropdownBgBrush" Color="#0C1424" />
+            <SolidColorBrush x:Key="ScrollThumbBrush" Color="#334155" />
+            <SolidColorBrush x:Key="CatalogCardBgBrush" Color="#111B2E" />
+            <SolidColorBrush x:Key="CatalogCardHoverBgBrush" Color="#172640" />
+            <SolidColorBrush x:Key="CatalogCardBorderBrush" Color="#24344D" />
+            <SolidColorBrush x:Key="PillBgBrush" Color="#1E293B" />
+            <SolidColorBrush x:Key="NavActiveBgBrush" Color="#1E293B" />
+            <SolidColorBrush x:Key="NavHoverBgBrush" Color="#1A243D" />
+
             <!-- Card Style -->
             <Style x:Key="CardBorderStyle" TargetType="Border">
-                <Setter Property="Background" Value="{StaticResource CardBgBrush}" />
-                <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+                <Setter Property="Background" Value="{DynamicResource CardBgBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="CornerRadius" Value="10" />
                 <Setter Property="Padding" Value="18" />
@@ -35,7 +45,7 @@
 
             <!-- Modern Button Style -->
             <Style x:Key="ModernButtonStyle" TargetType="Button">
-                <Setter Property="Background" Value="{StaticResource CopilotBlueBrush}" />
+                <Setter Property="Background" Value="{DynamicResource CopilotBlueBrush}" />
                 <Setter Property="Foreground" Value="White" />
                 <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="FontSize" Value="13" />
@@ -47,13 +57,16 @@
                         <ControlTemplate TargetType="Button">
                             <Border x:Name="border"
                                     Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
                                     CornerRadius="6"
                                     Padding="{TemplateBinding Padding}">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="border" Property="Background" Value="{StaticResource CopilotCyanBrush}" />
+                                    <Setter TargetName="border" Property="Background" Value="{DynamicResource CopilotCyanBrush}" />
+                                    <Setter Property="Foreground" Value="White" />
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
                                     <Setter TargetName="border" Property="Opacity" Value="0.4" />
@@ -66,7 +79,7 @@
 
             <!-- Pill Radio/Toggle Style -->
             <Style x:Key="PillButtonStyle" TargetType="RadioButton">
-                <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                 <Setter Property="FontSize" Value="12" />
                 <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="Padding" Value="12,6" />
@@ -75,8 +88,8 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="RadioButton">
                             <Border x:Name="pillBorder"
-                                    Background="#1E293B"
-                                    BorderBrush="#334155"
+                                    Background="{DynamicResource PillBgBrush}"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
                                     BorderThickness="1"
                                     CornerRadius="16"
                                     Padding="{TemplateBinding Padding}"
@@ -85,12 +98,12 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsChecked" Value="True">
-                                    <Setter TargetName="pillBorder" Property="Background" Value="{StaticResource CopilotBlueBrush}" />
-                                    <Setter TargetName="pillBorder" Property="BorderBrush" Value="{StaticResource CopilotCyanBrush}" />
+                                    <Setter TargetName="pillBorder" Property="Background" Value="{DynamicResource CopilotBlueBrush}" />
+                                    <Setter TargetName="pillBorder" Property="BorderBrush" Value="{DynamicResource CopilotCyanBrush}" />
                                     <Setter Property="Foreground" Value="White" />
                                 </Trigger>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="pillBorder" Property="BorderBrush" Value="{StaticResource CopilotCyanBrush}" />
+                                    <Setter TargetName="pillBorder" Property="BorderBrush" Value="{DynamicResource CopilotCyanBrush}" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -100,7 +113,7 @@
 
             <!-- Nav Button Style -->
             <Style x:Key="NavButtonStyle" TargetType="RadioButton">
-                <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                 <Setter Property="FontSize" Value="13" />
                 <Setter Property="FontWeight" Value="Medium" />
                 <Setter Property="Padding" Value="14,12" />
@@ -117,15 +130,15 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsChecked" Value="True">
-                                    <Setter TargetName="navBorder" Property="Background" Value="#1E293B" />
-                                    <Setter TargetName="navBorder" Property="BorderBrush" Value="{StaticResource CopilotBlueBrush}" />
+                                    <Setter TargetName="navBorder" Property="Background" Value="{DynamicResource NavActiveBgBrush}" />
+                                    <Setter TargetName="navBorder" Property="BorderBrush" Value="{DynamicResource CopilotBlueBrush}" />
                                     <Setter TargetName="navBorder" Property="BorderThickness" Value="2,0,0,0" />
-                                    <Setter Property="Foreground" Value="White" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
                                 </Trigger>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="navBorder" Property="Background" Value="#1A243D" />
-                                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                    <Setter TargetName="navBorder" Property="Background" Value="{DynamicResource NavHoverBgBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -133,12 +146,12 @@
                 </Setter>
             </Style>
 
-            <!-- Modern Dark ComboBoxItem Style -->
+            <!-- Modern ComboBoxItem Style -->
             <Style TargetType="ComboBoxItem">
                 <Setter Property="SnapsToDevicePixels" Value="True" />
                 <Setter Property="Padding" Value="10,6" />
                 <Setter Property="Background" Value="Transparent" />
-                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                 <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="Cursor" Value="Hand" />
                 <Setter Property="Template">
@@ -155,8 +168,8 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="ItemBorder" Property="Background" Value="#1E293B" />
-                                    <Setter Property="Foreground" Value="{StaticResource CopilotCyanBrush}" />
+                                    <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource CardBgHoverBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource CopilotCyanBrush}" />
                                 </Trigger>
                                 <Trigger Property="IsSelected" Value="True">
                                     <Setter TargetName="ItemBorder" Property="Background" Value="#0284C7" />
@@ -183,25 +196,25 @@
                         <Path Grid.Column="1"
                               HorizontalAlignment="Center"
                               VerticalAlignment="Center"
-                              Fill="{StaticResource TextSecondaryBrush}"
+                              Fill="{DynamicResource TextSecondaryBrush}"
                               Data="M 0 0 L 4 4 L 8 0 Z" />
                     </Grid>
                 </Border>
                 <ControlTemplate.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="Border" Property="BorderBrush" Value="{StaticResource CopilotCyanBrush}" />
-                        <Setter TargetName="Border" Property="Background" Value="#162238" />
+                        <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource CopilotCyanBrush}" />
+                        <Setter TargetName="Border" Property="Background" Value="{DynamicResource CardBgHoverBrush}" />
                     </Trigger>
                 </ControlTemplate.Triggers>
             </ControlTemplate>
 
-            <!-- Modern Dark ComboBox Style -->
+            <!-- Modern ComboBox Style -->
             <Style TargetType="ComboBox">
                 <Setter Property="SnapsToDevicePixels" Value="True" />
-                <Setter Property="Background" Value="#0F172A" />
-                <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+                <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                 <Setter Property="Padding" Value="10,4" />
                 <Setter Property="MaxDropDownHeight" Value="320" />
                 <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
@@ -237,8 +250,8 @@
                                           MinWidth="{TemplateBinding ActualWidth}"
                                           MaxHeight="{TemplateBinding MaxDropDownHeight}">
                                         <Border x:Name="DropDownBorder"
-                                                Background="#0C1424"
-                                                BorderBrush="{StaticResource CardBorderBrush}"
+                                                Background="{DynamicResource DropdownBgBrush}"
+                                                BorderBrush="{DynamicResource CardBorderBrush}"
                                                 BorderThickness="1"
                                                 CornerRadius="6"
                                                 Padding="4"
@@ -263,20 +276,20 @@
                 </Setter>
             </Style>
 
-            <!-- Modern Dark Slim ScrollBar (replaces default bright Windows scrollbar globally) -->
+            <!-- Modern Slim ScrollBar -->
             <Style x:Key="DarkScrollBarThumb" TargetType="Thumb">
                 <Setter Property="OverridesDefaultStyle" Value="True" />
                 <Setter Property="IsTabStop" Value="False" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Thumb">
-                            <Border x:Name="ThumbRect" Background="#334155" CornerRadius="4" Margin="1" />
+                            <Border x:Name="ThumbRect" Background="{DynamicResource ScrollThumbBrush}" CornerRadius="4" Margin="1" />
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="ThumbRect" Property="Background" Value="#475569" />
+                                    <Setter TargetName="ThumbRect" Property="Background" Value="{DynamicResource TextMutedBrush}" />
                                 </Trigger>
                                 <Trigger Property="IsDragging" Value="True">
-                                    <Setter TargetName="ThumbRect" Property="Background" Value="{StaticResource CopilotCyanBrush}" />
+                                    <Setter TargetName="ThumbRect" Property="Background" Value="{DynamicResource CopilotCyanBrush}" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -339,10 +352,10 @@
 
             <!-- Demo Catalog Card Button Style -->
             <Style x:Key="CatalogCardButtonStyle" TargetType="Button">
-                <Setter Property="Background" Value="#111B2E" />
-                <Setter Property="BorderBrush" Value="#24344D" />
+                <Setter Property="Background" Value="{DynamicResource CatalogCardBgBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CatalogCardBorderBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                 <Setter Property="Padding" Value="14,12" />
                 <Setter Property="Cursor" Value="Hand" />
                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -360,11 +373,11 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="CardBorder" Property="Background" Value="#172640" />
-                                    <Setter TargetName="CardBorder" Property="BorderBrush" Value="{StaticResource CopilotCyanBrush}" />
+                                    <Setter TargetName="CardBorder" Property="Background" Value="{DynamicResource CatalogCardHoverBgBrush}" />
+                                    <Setter TargetName="CardBorder" Property="BorderBrush" Value="{DynamicResource CopilotCyanBrush}" />
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="CardBorder" Property="Background" Value="#0E223C" />
+                                    <Setter TargetName="CardBorder" Property="Background" Value="{DynamicResource NavActiveBgBrush}" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
