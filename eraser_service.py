@@ -164,10 +164,10 @@ def find_olive_model(script_dir):
         cur = p
     return "models/yolov8n-seg_olive.onnx"
 
-def find_migan_model(script_dir):
+def find_biglama_model(script_dir):
     cur = script_dir
     for _ in range(7):
-        c = os.path.abspath(os.path.join(cur, "models", "inpainting", "migan.onnx"))
+        c = os.path.abspath(os.path.join(cur, "models", "inpainting", "lama_fp32.onnx"))
         if os.path.exists(c):
             return c
         p = os.path.dirname(cur)
@@ -192,16 +192,15 @@ def find_npu_cache_dir(script_dir):
 
 _INPAINT_CACHE = {}
 
-def get_or_compile_migan(migan_path, engine, requested_device, script_dir):
-    """Compile et met en cache MI-GAN 512 (ICCV 2023, zéro FFT) sur Intel AI Boost NPU / GPU / CPU."""
-    cache_key = (migan_path, engine, (requested_device or "NPU").upper())
+def get_or_compile_biglama(lama_path, engine, requested_device, script_dir):
+    """Compile et met en cache Big-LaMa FFC 512 (Carve/LaMa-ONNX) sur Intel AI Boost NPU (~198ms) ou CPU (~1.7s)."""
+    dev_req = (requested_device or "NPU").upper()
+    cache_key = (lama_path, engine, dev_req)
     if cache_key in _INPAINT_CACHE:
         return _INPAINT_CACHE[cache_key]
 
-    dev_req = (requested_device or "NPU").upper()
-
-    # 1. OpenVINO (supporte Intel AI Boost NPU, Intel Arc GPU et CPU)
-    if engine == "openvino" and ov is not None:
+    # 1. OpenVINO (NPU = ~198ms après cache 375ms, CPU = ~1.7s)
+    if ov is not None:
         core = ov.Core()
         cache_dir = find_npu_cache_dir(script_dir)
         if cache_dir:
@@ -211,36 +210,30 @@ def get_or_compile_migan(migan_path, engine, requested_device, script_dir):
                 pass
 
         avail = core.available_devices
-        if dev_req == "AUTO":
-            target_dev = "NPU" if "NPU" in avail else ("GPU" if "GPU" in avail else "CPU")
-        elif dev_req in avail:
-            target_dev = dev_req
+        model = core.read_model(lama_path)
+        model.reshape({"image": [1, 3, 512, 512], "mask": [1, 1, 512, 512]})
+
+        # Ordre de priorité : NPU (8.6x plus rapide que CPU), puis CPU (GPU OpenVINO ne supporte pas un nœud MatMul FFC)
+        if dev_req == "CPU":
+            candidates = ["CPU"]
+        elif dev_req == "GPU":
+            candidates = [d for d in ("GPU", "NPU", "CPU") if d in avail]
         else:
-            target_dev = "NPU" if "NPU" in avail else ("GPU" if "GPU" in avail else "CPU")
+            candidates = [d for d in ("NPU", "CPU", "GPU") if d in avail]
 
-        try:
-            compiled = core.compile_model(migan_path, target_dev)
-            entry = ("openvino", compiled, target_dev)
-            _INPAINT_CACHE[cache_key] = entry
-            return entry
-        except Exception:
-            for fb in ("GPU", "CPU"):
-                if fb in avail and fb != target_dev:
-                    try:
-                        compiled = core.compile_model(migan_path, fb)
-                        entry = ("openvino", compiled, fb)
-                        _INPAINT_CACHE[cache_key] = entry
-                        return entry
-                    except Exception:
-                        continue
+        for dev in candidates:
+            try:
+                compiled = core.compile_model(model, dev)
+                entry = ("openvino", compiled, dev)
+                _INPAINT_CACHE[cache_key] = entry
+                return entry
+            except Exception:
+                continue
 
-    # 2. ONNX Runtime (DirectML GPU / CPU)
+    # 2. Fallback ONNX Runtime CPU (DirectML échoue sur MatMul FFC)
     import onnxruntime as ort
-    providers = ["DmlExecutionProvider", "CPUExecutionProvider"] if dev_req != "CPU" else ["CPUExecutionProvider"]
-    sess = ort.InferenceSession(migan_path, providers=providers)
-    active_prov = sess.get_providers()[0]
-    eff_dev = "GPU" if "Dml" in active_prov else "CPU"
-    entry = ("ort", sess, eff_dev)
+    sess = ort.InferenceSession(lama_path, providers=["CPUExecutionProvider"])
+    entry = ("ort", sess, "CPU")
     _INPAINT_CACHE[cache_key] = entry
     return entry
 
@@ -672,7 +665,7 @@ def compute_smart_crop_box(mask_bin, w0, h0):
     ry1 = max(0, min(h0 - side, cy - side // 2))
     return rx1, ry1, rx1 + side, ry1 + side
 
-def inpaint_erase(image_path, mask_path, output_path, method="migan", requested_device="NPU", engine="openvino", script_dir=None):
+def inpaint_erase(image_path, mask_path, output_path, method="lama", requested_device="NPU", engine="openvino", script_dir=None):
     orig_img = cv2.imread(image_path)
     mask = cv2.imread(mask_path, cv2.IMREAD_GRAYSCALE)
     if orig_img is None or mask is None:
@@ -685,16 +678,16 @@ def inpaint_erase(image_path, mask_path, output_path, method="migan", requested_
     if script_dir is None:
         script_dir = os.path.dirname(os.path.abspath(__file__))
 
-    migan_path = find_migan_model(script_dir)
-    use_neural = bool(migan_path and os.path.exists(migan_path) and method in ("migan", "lama", "auto", "telea"))
+    lama_path = find_biglama_model(script_dir)
+    use_neural = bool(lama_path and os.path.exists(lama_path) and method in ("lama", "migan", "auto", "telea"))
 
     effective_device = (requested_device or "NPU").upper()
     inpaint_model_label = "OpenCV Telea"
 
     if use_neural:
         try:
-            backend, runner, effective_device = get_or_compile_migan(migan_path, engine, requested_device, script_dir)
-            inpaint_model_label = f"MI-GAN ({effective_device})"
+            backend, runner, effective_device = get_or_compile_biglama(lama_path, engine, requested_device, script_dir)
+            inpaint_model_label = f"Big-LaMa ({effective_device})"
 
             t0 = time.perf_counter()
 
@@ -704,35 +697,37 @@ def inpaint_erase(image_path, mask_path, output_path, method="migan", requested_
             crop_mask = mask_bin[ry1:ry2, rx1:rx2]
             ch, cw = crop_bgr.shape[:2]
 
-            # Prétraitement officiel MI-GAN 512 : [1, 4, 512, 512] float32 = [known - 0.5, rgb_norm * known]
-            rgb_512 = cv2.cvtColor(cv2.resize(crop_bgr, (512, 512), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB).astype(np.float32)
+            # Prétraitement Big-LaMa FFC : NCHW [1, 3, 512, 512] RGB float32 [0..1] + [1, 1, 512, 512] binaire {0,1}
+            rgb_512 = cv2.cvtColor(cv2.resize(crop_bgr, (512, 512), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
             mask_512 = cv2.resize(crop_mask, (512, 512), interpolation=cv2.INTER_NEAREST)
 
-            # Dilatation adaptative pour éliminer proprement ombres portées et liserés de contours
             mask_ratio = float(mask_512.mean())
-            dil_px = 17 if mask_ratio > 0.12 else 11
+            dil_px = 15 if mask_ratio > 0.12 else 11
             k_dil = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (dil_px, dil_px))
             mask_512_dil = cv2.dilate(mask_512, k_dil, iterations=1).astype(np.float32)
 
-            known = (1.0 - mask_512_dil)[None, None, :, :]
-            rgb_chw = np.transpose(rgb_512, (2, 0, 1))[None, :, :, :] / 127.5 - 1.0
-            inp_tensor = np.concatenate([known - 0.5, rgb_chw * known], axis=1).astype(np.float32)
+            img_in = np.transpose(rgb_512, (2, 0, 1))[None, :, :, :].astype(np.float32)
+            msk_in = mask_512_dil[None, None, :, :].astype(np.float32)
 
             if backend == "openvino":
-                out = runner({"input": inp_tensor})[0]
+                out = runner({"image": img_in, "mask": msk_in})[0]
             else:
-                out = runner.run(None, {"input": inp_tensor})[0]
+                out = runner.run(None, {"image": img_in, "mask": msk_in})[0]
 
             infer_ms = int((time.perf_counter() - t0) * 1000)
 
-            # Post-traitement : [-1..+1] CHW -> BGR uint8 taille du crop
-            painted_rgb = np.clip((np.transpose(out[0], (1, 2, 0)) + 1.0) * 127.5, 0.0, 255.0).astype(np.uint8)
+            # Post-traitement : [1, 3, 512, 512] RGB [0..255] -> BGR uint8 taille du crop
+            painted_rgb = np.transpose(out[0], (1, 2, 0))
+            if float(painted_rgb.max()) <= 2.0:
+                painted_rgb = np.clip(painted_rgb * 255.0, 0.0, 255.0).astype(np.uint8)
+            else:
+                painted_rgb = np.clip(painted_rgb, 0.0, 255.0).astype(np.uint8)
             painted_bgr = cv2.resize(cv2.cvtColor(painted_rgb, cv2.COLOR_RGB2BGR), (cw, ch), interpolation=cv2.INTER_CUBIC)
 
             # Composition sans couture : préserver 100 % des pixels HD originaux hors masque + fondu doux sur le bord
-            k_orig = max(7, int(min(cw, ch) * (dil_px / 512.0))) | 1
+            k_orig = max(9, int(min(cw, ch) * (dil_px / 512.0)) * 2 - 1) | 1
             mask_expanded = cv2.dilate(crop_mask * 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_orig, k_orig)), iterations=1)
-            blur_k = max(9, int(min(cw, ch) * 0.014)) | 1
+            blur_k = max(11, int(min(cw, ch) * 0.016)) | 1
             alpha = cv2.GaussianBlur(mask_expanded.astype(np.float32) / 255.0, (blur_k, blur_k), 0)
             alpha = np.maximum(alpha, crop_mask.astype(np.float32))[:, :, None]
 
@@ -785,7 +780,7 @@ def main():
     parser.add_argument("--out_mask", default=None, help="Output path for binary mask")
     parser.add_argument("--mask", default=None, help="Input binary mask path for erase action")
     parser.add_argument("--output", default=None, help="Output path for erased/inpainted image")
-    parser.add_argument("--method", default="migan", choices=["migan", "lama", "auto", "telea", "ns"], help="Inpainting algorithm (migan, telea, ns)")
+    parser.add_argument("--method", default="lama", choices=["lama", "migan", "auto", "telea", "ns"], help="Inpainting algorithm (lama, telea, ns)")
     parser.add_argument("--engine", default="openvino", choices=["openvino", "onnx", "onnx_olive"], help="Inference engine (openvino, onnx, onnx_olive)")
     
     args = parser.parse_args()
@@ -812,9 +807,9 @@ def main():
     if args.action == "daemon":
         try:
             get_or_compile_model(model_path, args.engine, args.device)
-            migan_p = find_migan_model(script_dir)
-            if migan_p and os.path.exists(migan_p):
-                get_or_compile_migan(migan_p, args.engine, args.device, script_dir)
+            lama_p = find_biglama_model(script_dir)
+            if lama_p and os.path.exists(lama_p):
+                get_or_compile_biglama(lama_p, args.engine, args.device, script_dir)
         except Exception:
             pass
         print(json.dumps({"type": "ready", "engine": args.engine, "device": args.device}, ensure_ascii=False), flush=True)
@@ -852,7 +847,7 @@ def main():
                     img_p = req.get("image", "")
                     mask_p = req.get("mask", "")
                     out_p = req.get("output", "")
-                    meth = req.get("method", "migan")
+                    meth = req.get("method", "lama")
                     req_dev = req.get("device", args.device)
                     req_eng = req.get("engine", args.engine)
                     res = inpaint_erase(img_p, mask_p, out_p, method=meth, requested_device=req_dev, engine=req_eng, script_dir=script_dir)
@@ -880,7 +875,7 @@ def main():
         if not args.mask or not args.output:
             print(json.dumps({"type": "error", "message": "--mask et --output requis pour 'erase'"}, ensure_ascii=False))
             sys.exit(1)
-        method = getattr(args, "method", "migan")
+        method = getattr(args, "method", "lama")
         res = inpaint_erase(args.image, args.mask, args.output, method=method, requested_device=args.device, engine=args.engine, script_dir=script_dir)
         print(json.dumps(res, ensure_ascii=False), flush=True)
 

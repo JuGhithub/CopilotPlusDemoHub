@@ -706,7 +706,7 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
         string finalResultPath = string.Empty;
         int eraseInferMs = 0;
         string eraseDevice = targetDevice;
-        string inpaintModel = $"MI-GAN ({targetDevice})";
+        string inpaintModel = $"Big-LaMa ({targetDevice})";
         string lastErr = string.Empty;
         string activeEngine = GetActiveEngine();
 
@@ -728,7 +728,7 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
                             output = erasedOutputPath,
                             device = targetDevice,
                             engine = activeEngine,
-                            method = "migan"
+                            method = "lama"
                         };
                         string jsonReq = JsonSerializer.Serialize(reqObj);
                         _daemonWriter.WriteLine(jsonReq);
@@ -768,7 +768,7 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
                 var psi = new ProcessStartInfo
                 {
                     FileName = PythonPathHelper.GetPythonExe(),
-                    Arguments = $"\"{scriptPath}\" --action erase --image \"{_currentImagePath}\" --mask \"{_activeMaskPath}\" --output \"{erasedOutputPath}\" --device {targetDevice} --engine {activeEngine} --method migan",
+                    Arguments = $"\"{scriptPath}\" --action erase --image \"{_currentImagePath}\" --mask \"{_activeMaskPath}\" --output \"{erasedOutputPath}\" --device {targetDevice} --engine {activeEngine} --method lama",
                     WorkingDirectory = workingDir,
                     UseShellExecute = false,
                     RedirectStandardOutput = true,
@@ -985,13 +985,13 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
         if (TxtModelBadge != null)
         {
             TxtModelBadge.Text = _localizer.CurrentLanguage == "en"
-                ? "Models: YOLOv8n-Seg + MI-GAN 512 (NPU Inpainting)"
-                : "Modèles : YOLOv8n-Seg + MI-GAN 512 (Inpainting NPU)";
+                ? "Models: YOLOv8n-Seg + Big-LaMa FFC (NPU Inpainting)"
+                : "Modèles : YOLOv8n-Seg + Big-LaMa FFC (Inpainting NPU)";
             if (BadgeModelContainer != null)
             {
                 BadgeModelContainer.ToolTip = _localizer.CurrentLanguage == "en"
-                    ? "YOLOv8n-Seg object segmentation + MI-GAN 512 neural background reconstruction (OpenVINO NPU / GPU / CPU)."
-                    : "Segmentation d'objets YOLOv8n-Seg + reconstruction neuronale MI-GAN 512 (OpenVINO NPU / GPU / CPU).";
+                    ? "YOLOv8n-Seg object segmentation + Big-LaMa FFC neural background reconstruction (OpenVINO NPU ~198ms / CPU)."
+                    : "Segmentation d'objets YOLOv8n-Seg + reconstruction neuronale Big-LaMa FFC (OpenVINO NPU ~198ms / CPU).";
             }
         }
 

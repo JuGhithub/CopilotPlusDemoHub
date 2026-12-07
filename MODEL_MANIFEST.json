@@ -267,26 +267,24 @@
       "sha256": "9ee2fa771d004d1af47ffc7da0909f2025d43b7df05e5c92532d959b9c2db234"
     },
     {
-      "id": "migan-inpainting-onnx",
-      "name": "MI-GAN 512 Inpainting (ONNX)",
-      "purpose": "Reconstruction neuronale d'arrière-plan sans FFT (Gomme Magique NPU/GPU/CPU)",
+      "id": "biglama-inpainting-onnx",
+      "name": "Big-LaMa FFC 512 Inpainting (ONNX)",
+      "purpose": "Reconstruction neuronale haute qualité sur grands masques (Gomme Magique OpenVINO NPU ~198ms / CPU)",
       "format": "ONNX",
       "precision": "FP32/FP16",
-      "license": "MIT",
+      "license": "Apache-2.0",
       "architecture": [
         "win-x64",
         "win-arm64"
       ],
-      "runtime": "OpenVINO / ONNXRuntime DirectML",
+      "runtime": "OpenVINO / ONNXRuntime",
       "validatedDevices": [
         "Intel NPU",
-        "Arc GPU",
-        "DirectML GPU",
         "Host CPU"
       ],
-      "path": "models/inpainting/migan.onnx",
-      "source_repository": "https://huggingface.co/lxfater/inpaint-web",
-      "sha256": "bb7189b2523b8485d9dd6baa2e7e8bccce4493760daa33ffcd432f667945bf62"
+      "path": "models/inpainting/lama_fp32.onnx",
+      "source_repository": "https://huggingface.co/Carve/LaMa-ONNX",
+      "sha256": "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6"
     }
   ]
 }
