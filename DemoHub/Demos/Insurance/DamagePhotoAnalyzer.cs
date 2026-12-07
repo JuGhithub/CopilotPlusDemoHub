@@ -15,6 +15,7 @@ public record DamagePhotoInfo
     public required string InspectionReportFr { get; init; }
     public required string InspectionReportEn { get; init; }
     public string Domain { get; init; } = "AUTO";
+    public string PhotoCategory { get; init; } = "CUSTOM_UPLOAD";
     public int? SeverityScore { get; init; } = 3;
     public bool? AdasAffected { get; init; } = true;
     public bool IsCustomUpload { get; init; } = false;
@@ -38,6 +39,7 @@ public static class DamagePhotoAnalyzer
                 FilePath = pWater,
                 FileName = Path.GetFileName(pWater),
                 Domain = "HABITATION",
+                PhotoCategory = "WATER_DAMAGE",
                 Title = "💧 Dégât des eaux : Parquet & Cloison [Exemple pré-annoté]",
                 Description = "Habitation (C03) : Lames de parquet chêne gondolées, auréole d'humidité et plinthe décollée",
                 Width = w,
@@ -66,6 +68,7 @@ public static class DamagePhotoAnalyzer
                 FilePath = pGlass,
                 FileName = Path.GetFileName(pGlass),
                 Domain = "HABITATION",
+                PhotoCategory = "HOME_GLASS",
                 Title = "🏠 Habitation : Baie vitrée fissurée [Exemple pré-annoté]",
                 Description = "Habitation (C06) : Double vitrage immobilier fracturé en étoile, châssis aluminium intact",
                 Width = w,
@@ -94,6 +97,7 @@ public static class DamagePhotoAnalyzer
                 FilePath = p1,
                 FileName = Path.GetFileName(p1),
                 Domain = "AUTO",
+                PhotoCategory = "AUTO_COLLISION",
                 Title = "🚗 Auto : Choc Arrière SUV [Exemple pré-annoté]",
                 Description = "Auto (B06) : Impact arrière droit, enfoncement hayon, pare-chocs et capteurs recul",
                 Width = w,
@@ -122,6 +126,7 @@ public static class DamagePhotoAnalyzer
                 FilePath = p2,
                 FileName = Path.GetFileName(p2),
                 Domain = "AUTO",
+                PhotoCategory = "AUTO_COLLISION",
                 Title = "🚗 Auto : Zoom Capteur ADAS / Angle [Exemple pré-annoté]",
                 Description = "Auto (B06) : Bouclier thermoplastique déchiré, capteur d'angle délogé",
                 Width = w,

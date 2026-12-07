@@ -291,12 +291,12 @@
                                         </StackPanel>
                                     </Grid>
 
-                                    <WrapPanel>
+                                    <WrapPanel x:Name="PanelPhotoActions">
                                         <Button x:Name="BtnPhotoWater" Style="{StaticResource InsChipButtonStyle}" Tag="degat_des_eaux_parquet.jpg" Click="BtnSamplePhoto_Click" Content="📎 Photo Parquet" />
                                         <Button x:Name="BtnPhotoGlass" Style="{StaticResource InsChipButtonStyle}" Tag="baie_vitree_brisee.jpg" Click="BtnSamplePhoto_Click" Content="📎 Photo Baie vitrée" />
                                         <Button x:Name="BtnPhotoSuv" Style="{StaticResource InsChipButtonStyle}" Tag="choc_arriere_suv.jpg" Click="BtnSamplePhoto_Click" Content="📎 Photo SUV" />
                                         <Button x:Name="BtnPhotoAdas" Style="{StaticResource InsChipButtonStyle}" Tag="capteur_radar_adas.jpg" Click="BtnSamplePhoto_Click" Content="📎 Photo ADAS" />
-                                        <Button x:Name="BtnRemovePhoto" Style="{StaticResource InsChipButtonStyle}" Click="BtnRemovePhoto_Click" Content="✕ Sans photo" />
+                                        <Button x:Name="BtnRemovePhoto" Style="{StaticResource InsChipButtonStyle}" Click="BtnRemovePhoto_Click" Content="✕ Retirer la photo" />
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>

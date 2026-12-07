@@ -290,4 +290,65 @@ public class InsuranceRulesEngineTests
         Assert.Equal(180m, root.GetProperty("franchise_eur").GetDecimal());
         Assert.True(root.GetProperty("validation_humaine_requise").GetBoolean());
     }
+
+    [Fact]
+    public void S031_WaterAlreadyShutOff_DoesNotTriggerActiveLeakUrgency()
+    {
+        var preset = JulienAssurancesCorpus.Presets.First(p => p.Id == "S031");
+        var decision = InsuranceRulesEngine.Evaluate(new InsuranceClaimInput
+        {
+            DossierId = preset.DossierId,
+            Product = preset.Product,
+            Formula = preset.Formula,
+            ClaimedAmountEur = preset.ClaimedAmountEur,
+            Circumstances = preset.CircumstancesFr
+        });
+
+        Assert.Null(decision.ConsigneUrgenceSecurite);
+        Assert.DoesNotContain("D07", decision.Clauses);
+    }
+
+    [Fact]
+    public void PhotoCoherenceCheck_GlassPhotoOnWaterDamageClaim_FlagsInconsistencyAndEscalates()
+    {
+        var glassPhoto = new DamagePhotoInfo
+        {
+            FilePath = "baie_vitree_brisee.jpg",
+            FileName = "baie_vitree_brisee.jpg",
+            Domain = "HABITATION",
+            PhotoCategory = "HOME_GLASS",
+            Title = "Habitation : Baie vitrée fissurée",
+            Description = "Double vitrage fissuré",
+            InspectionReportFr = "Baie vitrée fissurée",
+            InspectionReportEn = "Cracked glass door",
+            IsCustomUpload = false
+        };
+
+        var decision = InsuranceRulesEngine.Evaluate(new InsuranceClaimInput
+        {
+            DossierId = "S031",
+            Product = InsuranceProduct.Habitation,
+            Formula = InsuranceFormula.HabEssentielle,
+            ClaimedAmountEur = 2300m,
+            Circumstances = "Fuite soudaine canalisation intérieure sous l'évier ayant endommagé le parquet.",
+            AttachedPhoto = glassPhoto
+        });
+
+        Assert.Equal(InsuranceDecisionStatus.AConfirmer, decision.Statut);
+        Assert.True(decision.EscaladeRequise);
+        Assert.Null(decision.MontantEstimeEur);
+        Assert.Contains("D08", decision.Clauses);
+        Assert.Contains("Incohérence", decision.MotifEscalade ?? string.Empty);
+    }
+
+    [Fact]
+    public void PromptBuilder_FrenchInstructionContainingWordEnglish_StillProducesPureFrenchPrompt()
+    {
+        string frInstruction = "The entire final answer must be written exclusively in French. The answer must not contain English.";
+        string sys = InsurancePromptBuilder.BuildJulienAssurancesSystemPrompt(frInstruction, isEn: false);
+
+        Assert.Contains("CONSIGNE DE LANGUE OBLIGATOIRE", sys);
+        Assert.Contains("Verdict de Garantie", sys);
+        Assert.DoesNotContain("Coverage Verdict", sys);
+    }
 }

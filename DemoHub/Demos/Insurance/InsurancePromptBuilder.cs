@@ -10,18 +10,18 @@ public static class InsurancePromptBuilder
     /// <summary>
     /// Prompt système métier Julien Assurances (JA-OPS-2026-V1) optimisé pour l'IA locale (Phi-4-mini / NPU).
     /// </summary>
-    public static string BuildJulienAssurancesSystemPrompt(string languageInstruction)
+    public static string BuildJulienAssurancesSystemPrompt(string languageInstruction, bool isEn = false)
     {
         if (string.IsNullOrWhiteSpace(languageInstruction))
         {
             throw new ArgumentException("The language instruction cannot be empty.", nameof(languageInstruction));
         }
 
-        bool isEn = languageInstruction.Contains("English", StringComparison.OrdinalIgnoreCase);
-
         var prompt = new StringBuilder();
-        prompt.AppendLine("LANGUAGE REQUIREMENT");
-        prompt.AppendLine(languageInstruction.Trim());
+        prompt.AppendLine(isEn ? "LANGUAGE REQUIREMENT" : "CONSIGNE DE LANGUE OBLIGATOIRE");
+        prompt.AppendLine(isEn
+            ? "Write 100% of your response in English. Never use French words."
+            : "Rédige 100 % de ta réponse exclusivement en FRANÇAIS. N'utilise aucun mot anglais (jamais 'COVERED IN PRINCIPLE', 'Non-Committal', etc.).");
         prompt.AppendLine();
 
         if (isEn)
@@ -33,7 +33,7 @@ public static class InsurancePromptBuilder
             prompt.AppendLine("- NEVER contradict the deterministic status, deductible, cap, or calculated estimate.");
             prompt.AppendLine("- Rule A08: NEVER invent missing formulas, options, amounts, or coverage. Say 'information not available' if missing.");
             prompt.AppendLine("- Rule A06/D07: If a safety urgency is flagged, highlight immediate safety actions first. Never claim a contractor was dispatched or payment was already sent.");
-            prompt.AppendLine("- Keep it concise, direct, executive, and actionable (bullet points).");
+            prompt.AppendLine("- Keep it concise, direct, executive, and complete (finish every sentence).");
             prompt.AppendLine();
             prompt.AppendLine("Always structure your answer in 4 concise sections:");
             prompt.AppendLine("1. Coverage Verdict & Cited Clauses");
@@ -50,7 +50,7 @@ public static class InsurancePromptBuilder
             prompt.AppendLine("- Ne contredis JAMAIS le statut, la franchise, le plafond ou le calcul déterministe fourni.");
             prompt.AppendLine("- Règle A08 : n'invente JAMAIS une formule, option, franchise, plafond ou indemnité manquante (indiquer « information non disponible »).");
             prompt.AppendLine("- Règle A06/D07 : si une urgence sécurité est signalée, commence par les gestes conservatoires. N'affirme jamais qu'un artisan est parti ou qu'un virement est effectué.");
-            prompt.AppendLine("- Style professionnel, concis, précis et directement exploitable par un gestionnaire (puces synthétiques).");
+            prompt.AppendLine("- Style professionnel, synthétique, fluide et COMPLET (termine toujours la 4e section proprement).");
             prompt.AppendLine();
             prompt.AppendLine("Structure toujours la réponse en 4 sections concises :");
             prompt.AppendLine("1. Verdict de Garantie & Clauses Applicables");
@@ -69,12 +69,11 @@ public static class InsurancePromptBuilder
         InsuranceClaimInput input,
         InsuranceDecisionResult decision,
         DamagePhotoInfo? photo,
-        string languageInstruction)
+        string languageInstruction,
+        bool isEn = false)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(decision);
-
-        bool isEn = languageInstruction.Contains("English", StringComparison.OrdinalIgnoreCase);
 
         var matchedClauses = JulienAssurancesCorpus.RetrieveRelevantClauses(
             decision.Product,
@@ -83,7 +82,9 @@ public static class InsurancePromptBuilder
             maxClauses: 6);
 
         var sb = new StringBuilder();
-        sb.AppendLine("RESPONSE LANGUAGE: " + languageInstruction.Trim());
+        sb.AppendLine(isEn
+            ? "RESPONSE LANGUAGE: Write exclusively in English."
+            : "LANGUE DE RÉPONSE : Rédige exclusivement en français.");
         sb.AppendLine();
         sb.AppendLine($"DOSSIER SINISTRE — {JulienAssurancesCorpus.BrandName} ({JulienAssurancesCorpus.CorpusReferenceId})");
         sb.AppendLine($"- Dossier : {decision.DossierId} | Assuré : {input.PolicyholderName}");

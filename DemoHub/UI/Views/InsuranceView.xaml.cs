@@ -162,9 +162,16 @@ public partial class InsuranceView : UserControl
             ? "1. READY-TO-RUN INSURANCE USE CASES"
             : "1. CAS D'USAGE PRÊTS À L'EMPLOI (DÉMO ASSUREUR)";
         BtnFreeCase.Content = isEn ? "✍️ New free case" : "✍️ Nouveau cas libre";
+        BtnQuickS031.Content = isEn ? "💧 Pipe Leak & Parquet" : "💧 Fuite & Parquet";
+        BtnQuickS058.Content = isEn ? "💧 Neighbor Impacted" : "💧 Voisin impacté";
+        BtnQuickS041.Content = isEn ? "🏠 Sliding Glass Door" : "🏠 Baie vitrée";
+        BtnQuickS045.Content = isEn ? "🏠 Power Surge €4,200" : "🏠 Surtension 4 200 €";
+        BtnQuickS054.Content = isEn ? "🏠 Undeclared Jewelry" : "🏠 Bijou non déclaré";
+        BtnQuickS001.Content = isEn ? "🚗 SUV Collision (Premium)" : "🚗 Choc SUV (Premium)";
+        BtnQuickS002.Content = isEn ? "🚗 Pillar Hit (Base)" : "🚗 Choc seul (Base)";
 
         LblContractSection.Text = isEn
-            ? "2. POLICY PARAMETERS (LIVE DETERMINISTIC EVALUATION)"
+            ? "2. POLICY PARAMETERS (EDITABLE)"
             : "2. CONTRAT & PARAMÈTRES (MODIFIABLES EN DIRECT)";
         LblProduct.Text = isEn ? "Product" : "Produit";
         LblFormula.Text = isEn ? "Policy Formula" : "Formule souscrite";
@@ -176,7 +183,7 @@ public partial class InsuranceView : UserControl
             ? "3. PHOTOGRAPHIC EVIDENCE (DRAG & DROP OR UPLOAD)"
             : "3. PREUVE PHOTOGRAPHIQUE (GLISSER-DÉPOSER OU IMPORTER)";
         TxtUploadPhoto.Text = isEn ? "📁 Upload photo..." : "📁 Importer photo...";
-        BtnRemovePhoto.Content = isEn ? "✕ No photo" : "✕ Sans photo";
+        BtnRemovePhoto.Content = isEn ? "✕ Remove photo" : "✕ Retirer la photo";
 
         LblCircumstances.Text = isEn
             ? "4. CLAIM CIRCUMSTANCES (DECLARATION)"
@@ -290,7 +297,23 @@ public partial class InsuranceView : UserControl
         }
 
         UpdateOptionsVisibility();
+        UpdateSamplePhotoButtonsVisibility(preset.DefaultPhotoFileName, isFreeMode: false);
         ResetAnalysisState();
+    }
+
+    private void UpdateSamplePhotoButtonsVisibility(string? allowedSampleFileName, bool isFreeMode)
+    {
+        // En mode scénario prédéfini : n'afficher que la photo cohérente avec le scénario (impossible de coller une baie vitrée sur un dégât des eaux !)
+        // En mode cas libre : afficher toutes les photos d'exemple + import libre.
+        Button[] sampleButtons = [BtnPhotoWater, BtnPhotoGlass, BtnPhotoSuv, BtnPhotoAdas];
+        foreach (var btn in sampleButtons)
+        {
+            bool visible = isFreeMode ||
+                           (!string.IsNullOrEmpty(allowedSampleFileName) &&
+                            btn.Tag is string tag &&
+                            tag.Equals(allowedSampleFileName, StringComparison.OrdinalIgnoreCase));
+            btn.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 
     private void ClearToBlankSelection()
@@ -329,6 +352,7 @@ public partial class InsuranceView : UserControl
         }
 
         UpdateOptionsVisibility();
+        UpdateSamplePhotoButtonsVisibility(null, isFreeMode: true);
         ResetAnalysisState();
     }
 
@@ -370,6 +394,7 @@ public partial class InsuranceView : UserControl
         }
 
         UpdateOptionsVisibility();
+        UpdateSamplePhotoButtonsVisibility(null, isFreeMode: true);
         ResetAnalysisState();
     }
 
@@ -1109,8 +1134,8 @@ public partial class InsuranceView : UserControl
 
             string languageInstruction = _localizer?.Get("Language_ResponseInstruction")
                 ?? (isEn ? "Respond in English." : "Réponds en français.");
-            string systemPrompt = InsurancePromptBuilder.BuildJulienAssurancesSystemPrompt(languageInstruction);
-            string userPrompt = InsurancePromptBuilder.BuildJulienAssurancesUserPrompt(claimInput, evaluatedDecision, _currentPhoto, languageInstruction);
+            string systemPrompt = InsurancePromptBuilder.BuildJulienAssurancesSystemPrompt(languageInstruction, isEn);
+            string userPrompt = InsurancePromptBuilder.BuildJulienAssurancesUserPrompt(claimInput, evaluatedDecision, _currentPhoto, languageInstruction, isEn);
 
             SetPipelineStep(2, isEn
                 ? $"⚡ Local silicon prefill ({effective}) on Julien Assurances clauses..."
@@ -1150,7 +1175,7 @@ public partial class InsuranceView : UserControl
                     });
                 },
                 temperature: 0.0,
-                maxTokens: 420);
+                maxTokens: 650);
 
             _liveTimer?.Stop();
             _liveTimer = null;

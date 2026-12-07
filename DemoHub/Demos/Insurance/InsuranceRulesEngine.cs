@@ -196,9 +196,68 @@ public static class InsuranceRulesEngine
         }
 
         // 4. Routage vers le moteur métier Auto (B01-B12) ou Habitation (C01-C13)
-        return effectiveProduct == InsuranceProduct.Auto
+        var baseDecision = effectiveProduct == InsuranceProduct.Auto
             ? EvaluateAuto(input, norm, safetyNotice, escalation, escalationReason)
             : EvaluateHabitation(input, norm, safetyNotice, escalation, escalationReason);
+
+        // 5. Contrôle de cohérence Photo <-> Déclaration (A03 / A05 / D08)
+        return ApplyPhotoCoherenceCheck(input, baseDecision, norm);
+    }
+
+    private static InsuranceDecisionResult ApplyPhotoCoherenceCheck(
+        InsuranceClaimInput input,
+        InsuranceDecisionResult decision,
+        string norm)
+    {
+        var photo = input.AttachedPhoto;
+        if (photo == null || photo.IsCustomUpload) return decision;
+
+        string? mismatchDetail = null;
+        if (photo.PhotoCategory == "AUTO_COLLISION" && decision.Product == InsuranceProduct.Habitation)
+        {
+            mismatchDetail = $"La photo jointe ({photo.Title}) concerne un choc AUTOMOBILE alors que le dossier porte sur un sinistre HABITATION.";
+        }
+        else if (photo.PhotoCategory is "WATER_DAMAGE" or "HOME_GLASS" && decision.Product == InsuranceProduct.Auto)
+        {
+            mismatchDetail = $"La photo jointe ({photo.Title}) concerne un sinistre HABITATION alors que le dossier porte sur un sinistre AUTOMOBILE.";
+        }
+        else if (photo.PhotoCategory == "HOME_GLASS" && decision.Clauses.Contains("C03") && !ContainsAny(norm, "baie vitree", "fenetre", "vitre", "bris de glace"))
+        {
+            mismatchDetail = $"La photo jointe montre une baie vitrée fissurée (Bris de glace C06) alors que la déclaration décrit un dégât des eaux (C03).";
+        }
+        else if (photo.PhotoCategory == "WATER_DAMAGE" && decision.Clauses.Contains("C06") && !ContainsAny(norm, "degat des eaux", "fuite", "parquet", "infiltration"))
+        {
+            mismatchDetail = $"La photo jointe montre un dégât des eaux au sol (C03) alors que la déclaration porte sur un bris de glace immobilier (C06).";
+        }
+
+        if (mismatchDetail == null) return decision;
+
+        var clauses = decision.Clauses.ToList();
+        if (!clauses.Contains("A03")) clauses.Add("A03");
+        if (!clauses.Contains("A05")) clauses.Add("A05");
+        if (!clauses.Contains("D08")) clauses.Add("D08");
+
+        var pieces = new List<string>
+        {
+            "Photographies authentiques correspondant réellement au sinistre déclaré (la pièce jointe actuelle est incohérente)",
+        };
+        pieces.AddRange(decision.PiecesManquantes);
+
+        return decision with
+        {
+            Statut = InsuranceDecisionStatus.AConfirmer,
+            Evenement = $"⚠️ Incohérence pièce photographique / déclaration ({decision.Evenement})",
+            Clauses = clauses,
+            PiecesManquantes = pieces,
+            MontantEstimeEur = null,
+            CalculDetaille = "Chiffrage suspendu : incohérence détectée entre la photographie jointe et le sinistre déclaré (règles A03 / A05 / A08).",
+            ExplicationDeterministe = $"⚠️ Contrôle documentaire (A03 / A05) : {mismatchDetail} Conformément aux règles de gestion Julien Assurances, aucune prise en charge ni indemnisation ne peut être validée tant que des justificatifs cohérents ne sont pas transmis.",
+            ProchaineAction = "Suspendre la validation de garantie, signaler l'incohérence photo/déclaration à l'assuré et réclamer des photos conformes au sinistre déclaré.",
+            ProchainActeur = "Gestionnaire Sinistres — Contrôle Documentaire (D08)",
+            EscaladeRequise = true,
+            MotifEscalade = $"Incohérence pièce jointe photo vs sinistre déclaré (A03 / A05 / D08) : {mismatchDetail}",
+            MessageClientSuggere = $"Bonjour, lors de l'examen de votre dossier (simulation), nous avons relevé une incohérence entre la photo transmise et les circonstances déclarées ({mismatchDetail}). Merci de nous faire parvenir des photos correspondant exactement aux dommages déclarés afin que nous puissions poursuivre l'instruction."
+        };
     }
 
     private static InsuranceDecisionResult EvaluateAuto(
@@ -764,10 +823,13 @@ public static class InsuranceRulesEngine
             }
 
             // Dégât des eaux privatif classique (S031)
+            var ddeClauses = new List<string> { "C01", "C03", "A03", "D06" };
+            if (!string.IsNullOrWhiteSpace(safetyNotice)) ddeClauses.Add("D07");
+
             return BuildCoveredCalculation(
                 input,
                 evenement: "Dégât des eaux privatif — Fuite soudaine intérieure (C03)",
-                clauses: ["C01", "C03", "A03", "D06", "D07"],
+                clauses: ddeClauses,
                 pieces:
                 [
                     "Photos nettes des dommages (sol/parquet, plinthes, murs) et de la zone d'origine",
@@ -1393,7 +1455,8 @@ public static class InsuranceRulesEngine
 
     private static string? DetectSafetyUrgency(string norm)
     {
-        if (ContainsAny(norm, "fuite active", "eau coule", "inonde", "coule encore"))
+        bool waterAlreadyShutOff = ContainsAny(norm, "eau vient d'etre coupee", "eau coupee", "arrivee d'eau coupee", "fuite stoppee", "fuite arretee", "shut off");
+        if (!waterAlreadyShutOff && ContainsAny(norm, "fuite active", "eau coule", "coule encore", "active leak"))
             return "⚠️ Urgence sécurité (A06 / D07) : couper immédiatement l'arrivée d'eau, couper l'électricité de la zone humide si risque de contact et protéger les biens. (Aucun plombier n'est automatiquement mandaté par cette simulation.)";
         if (ContainsAny(norm, "incendie en cours", "flammes", "fumee active", "feu en cours"))
             return "⚠️ Urgence sécurité (A06 / D07) : évacuer immédiatement les lieux et contacter les secours (18 / 112) avant toute démarche administrative.";
