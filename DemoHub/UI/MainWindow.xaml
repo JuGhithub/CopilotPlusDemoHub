@@ -44,9 +44,9 @@
                     </Border>
 
                     <!-- App Title + Current Demo Subtitle (clickable to open burger menu) -->
-                    <StackPanel VerticalAlignment="Center" MaxWidth="220" Cursor="Hand" MouseLeftButtonUp="BrandLogo_MouseLeftButtonUp" ToolTip="Cliquer pour changer de cas d'usage (Ctrl+K)">
+                    <StackPanel VerticalAlignment="Center" MaxWidth="230" Cursor="Hand" MouseLeftButtonUp="BrandLogo_MouseLeftButtonUp" ToolTip="Cliquer pour changer de cas d'usage (Ctrl+K)">
                         <TextBlock x:Name="LblCatalogSwitcherCaption" Text="COPILOT+ PC DEMO" FontSize="9.5" FontWeight="Black" Foreground="{StaticResource TextMutedBrush}" />
-                        <TextBlock x:Name="TxtActiveDemoTitle" Text="🏢 Opérations &amp; CVC" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="TxtActiveDemoTitle" Text="🏠 Accueil • Choisir un scénario" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </StackPanel>
 
@@ -194,6 +194,16 @@
                         <!-- Drawer Navigation List -->
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="10,10">
                             <StackPanel>
+                                <!-- Quick Home Button -->
+                                <Button x:Name="BtnDrawerHome" Style="{StaticResource CatalogCardButtonStyle}"
+                                        Background="#0F2038" BorderBrush="#264066" BorderThickness="1"
+                                        Padding="10,8" Margin="0,0,0,10" Click="BtnDrawerHome_Click">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="🏠" FontSize="13.5" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TxtDrawerHomeLabel" Text="Accueil • Tous les scénarios" FontSize="12" FontWeight="Bold" Foreground="{StaticResource CopilotCyanBrush}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
                                 <!-- Section 1: Business Use Cases -->
                                 <StackPanel x:Name="PnlSectionBusiness" Margin="0,0,0,10">
                                     <TextBlock x:Name="LblNavBusiness" Text="CAS D'USAGE MÉTIERS" FontSize="10" FontWeight="Black" Foreground="{StaticResource CopilotCyanBrush}" Margin="8,2,0,6" />

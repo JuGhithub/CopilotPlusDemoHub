@@ -24,6 +24,7 @@ public sealed class DemoCatalogItem
     public string Keywords { get; init; } = string.Empty;
     public bool IsActive { get; set; }
     public string ActiveBadgeText { get; init; } = "ACTIF";
+    public string LaunchCueText { get; init; } = "Ouvrir →";
 
     public Visibility ActiveBadgeVisibility => IsActive ? Visibility.Visible : Visibility.Collapsed;
     public Brush DrawerItemBackground => IsActive
@@ -48,9 +49,10 @@ public partial class MainWindow : Window
     private WindowStyle _previousStyle = WindowStyle.SingleBorderWindow;
 
     private string _autoResolvedDevice = "NPU";
-    private string _activeDemoId = "operations";
+    private string _activeDemoId = "home";
     private List<DemoCatalogItem> _allCatalogItems = new();
 
+    private WelcomeView? _welcomeView;
     private OperationsView? _operationsView;
     private EngineeringView? _engineeringView;
     private InsuranceView? _insuranceView;
@@ -80,7 +82,7 @@ public partial class MainWindow : Window
         {
             _ = EnterpriseTelemetryService.Instance;
             ApplyLocalization();
-            SelectDemo("operations", closeOverlay: true);
+            SelectDemo("home", closeOverlay: true);
             CheckServerStatusAsync();
             UpdateWindowStateUi();
             StartHardwareTelemetryTimer();
@@ -276,10 +278,16 @@ public partial class MainWindow : Window
         }
     }
 
+    private void BtnDrawerHome_Click(object sender, RoutedEventArgs e)
+    {
+        SelectDemo("home", closeOverlay: true);
+    }
+
     private void RebuildCatalogItems()
     {
         bool isEn = _localizer?.CurrentLanguage == "en";
         string activeLabel = isEn ? "ACTIVE" : "ACTIF";
+        string launchCue = isEn ? "Launch →" : "Ouvrir →";
 
         _allCatalogItems = new List<DemoCatalogItem>
         {
@@ -296,7 +304,8 @@ public partial class MainWindow : Window
                 TagText = "Phi-4-mini • NPU • 100% Offline",
                 Keywords = "operations hvac cvc maintenance terrain predictive phi4",
                 IsActive = _activeDemoId == "operations",
-                ActiveBadgeText = activeLabel
+                ActiveBadgeText = activeLabel,
+                LaunchCueText = launchCue
             },
             new()
             {
@@ -310,21 +319,23 @@ public partial class MainWindow : Window
                 TagText = "RAG Local • Citations • NPU",
                 Keywords = "engineering ingenierie rag documentation technique specs",
                 IsActive = _activeDemoId == "engineering",
-                ActiveBadgeText = activeLabel
+                ActiveBadgeText = activeLabel,
+                LaunchCueText = launchCue
             },
             new()
             {
                 Id = "insurance",
                 Category = "business",
                 Icon = "📋",
-                Title = isEn ? "Insurance Claims" : "Assurance Sinistres",
+                Title = isEn ? "Insurance Claims (Julien Assurances)" : "Assurance Sinistres (Julien Assurances)",
                 Description = isEn
-                    ? "Automated claim triage, coverage checks, and fraud signals on-device."
-                    : "Triage sinistres, contrôle de garanties et signaux fraude en local.",
-                TagText = "Zero Cloud • RGPD • NPU",
-                Keywords = "insurance assurance sinistres claims fraude rgpd",
+                    ? "Water damage, auto & home claims qualification (JA-OPS-2026-V1) with photo upload & deterministic indemnity."
+                    : "Dégâts des eaux, auto & habitation (JA-OPS-2026-V1) : upload photo, garantie, pièces & calcul déterministe.",
+                TagText = "JA-OPS-2026-V1 • RGPD A07 • NPU",
+                Keywords = "insurance assurance sinistres claims degat des eaux auto habitation photo julien rgpd",
                 IsActive = _activeDemoId == "insurance",
-                ActiveBadgeText = activeLabel
+                ActiveBadgeText = activeLabel,
+                LaunchCueText = launchCue
             },
             new()
             {
@@ -338,7 +349,8 @@ public partial class MainWindow : Window
                 TagText = "Deterministe • Finance • NPU",
                 Keywords = "financial finance banque portefeuille risque conformite",
                 IsActive = _activeDemoId == "financial",
-                ActiveBadgeText = activeLabel
+                ActiveBadgeText = activeLabel,
+                LaunchCueText = launchCue
             },
             new()
             {
@@ -352,7 +364,8 @@ public partial class MainWindow : Window
                 TagText = "SLM • NLU • Agentic AI",
                 Keywords = "medical sante consultation slm nlu agentique paradigms",
                 IsActive = _activeDemoId == "ai_paradigms",
-                ActiveBadgeText = activeLabel
+                ActiveBadgeText = activeLabel,
+                LaunchCueText = launchCue
             },
             new()
             {
@@ -366,7 +379,8 @@ public partial class MainWindow : Window
                 TagText = "Phi-4 Local + Azure OpenAI",
                 Keywords = "hybrid hybride cloud frontier azure openai gpt4o code review",
                 IsActive = _activeDemoId == "hybrid_ai",
-                ActiveBadgeText = activeLabel
+                ActiveBadgeText = activeLabel,
+                LaunchCueText = launchCue
             },
 
             // Silicon Demonstrations
@@ -382,7 +396,8 @@ public partial class MainWindow : Window
                 TagText = "Watts • Joules • NPU vs GPU",
                 Keywords = "benchmark watts energie batterie power npu gpu cpu",
                 IsActive = _activeDemoId == "benchmark",
-                ActiveBadgeText = activeLabel
+                ActiveBadgeText = activeLabel,
+                LaunchCueText = launchCue
             },
             new()
             {
@@ -396,7 +411,8 @@ public partial class MainWindow : Window
                 TagText = "Microsoft Olive • INT4 • ONNX",
                 Keywords = "olive optimization quantification onnx int4 compilation",
                 IsActive = _activeDemoId == "olive_lab",
-                ActiveBadgeText = activeLabel
+                ActiveBadgeText = activeLabel,
+                LaunchCueText = launchCue
             },
             new()
             {
@@ -410,7 +426,8 @@ public partial class MainWindow : Window
                 TagText = "Whisper • Diarisation • Audio",
                 Keywords = "audio voix voice whisper transcription diarisation micro",
                 IsActive = _activeDemoId == "audio",
-                ActiveBadgeText = activeLabel
+                ActiveBadgeText = activeLabel,
+                LaunchCueText = launchCue
             },
             new()
             {
@@ -424,7 +441,8 @@ public partial class MainWindow : Window
                 TagText = "Diffusion LCM • GPU / NPU",
                 Keywords = "avatar cartoon 3d image diffusion generative studio",
                 IsActive = _activeDemoId == "avatar",
-                ActiveBadgeText = activeLabel
+                ActiveBadgeText = activeLabel,
+                LaunchCueText = launchCue
             },
             new()
             {
@@ -438,7 +456,8 @@ public partial class MainWindow : Window
                 TagText = "YOLO • Inpainting • Vision",
                 Keywords = "eraser gomme magique inpainting yolo image vision",
                 IsActive = _activeDemoId == "eraser",
-                ActiveBadgeText = activeLabel
+                ActiveBadgeText = activeLabel,
+                LaunchCueText = launchCue
             },
             new()
             {
@@ -452,7 +471,8 @@ public partial class MainWindow : Window
                 TagText = "OCR Local • PDF • DirectML",
                 Keywords = "pdf ocr document scan extraction souverain",
                 IsActive = _activeDemoId == "pdf_studio",
-                ActiveBadgeText = activeLabel
+                ActiveBadgeText = activeLabel,
+                LaunchCueText = launchCue
             },
             new()
             {
@@ -466,7 +486,8 @@ public partial class MainWindow : Window
                 TagText = "Vision • Sécurité • Edge AI",
                 Keywords = "security securite acces anti-spoof demineur vision camera",
                 IsActive = _activeDemoId == "security_access",
-                ActiveBadgeText = activeLabel
+                ActiveBadgeText = activeLabel,
+                LaunchCueText = launchCue
             },
 
             // Governance & IT Control
@@ -482,11 +503,13 @@ public partial class MainWindow : Window
                 TagText = "SQLite • CSV / SIEM • MXC v" + MxcSandboxService.Instance.SdkVersion,
                 Keywords = "telemetry telemetrie audit gouvernance dsi rssi siem esg mxc sandbox monitoring",
                 IsActive = _activeDemoId == "fleet_telemetry",
-                ActiveBadgeText = activeLabel
+                ActiveBadgeText = activeLabel,
+                LaunchCueText = launchCue
             }
         };
 
         ApplyCatalogFilter(TxtCatalogSearch?.Text ?? string.Empty);
+        if (_localizer != null) _welcomeView?.UpdateCatalog(_allCatalogItems, _localizer);
         UpdateActiveDemoHeaderPill();
     }
 
@@ -533,6 +556,12 @@ public partial class MainWindow : Window
     private void UpdateActiveDemoHeaderPill()
     {
         if (TxtActiveDemoTitle == null) return;
+        if (_activeDemoId == "home")
+        {
+            bool isEn = _localizer?.CurrentLanguage == "en";
+            TxtActiveDemoTitle.Text = isEn ? "🏠 Home • Select a scenario" : "🏠 Accueil • Choisir un scénario";
+            return;
+        }
         var active = _allCatalogItems.FirstOrDefault(i => i.Id == _activeDemoId);
         if (active != null)
         {
@@ -547,6 +576,11 @@ public partial class MainWindow : Window
 
         switch (demoId)
         {
+            case "home":
+                _welcomeView ??= new WelcomeView(_localizer, id => SelectDemo(id, closeOverlay: true));
+                _welcomeView.UpdateCatalog(_allCatalogItems, _localizer);
+                ViewContainer.Content = _welcomeView;
+                break;
             case "operations":
                 ShowOperationsView();
                 break;
@@ -721,6 +755,9 @@ public partial class MainWindow : Window
         if (LblCatalogTitle != null) LblCatalogTitle.Text = isEn
             ? "USE CASES & DEMOS"
             : "CAS D'USAGE & DÉMOS";
+        if (TxtDrawerHomeLabel != null) TxtDrawerHomeLabel.Text = isEn
+            ? "Home • All Scenarios"
+            : "Accueil • Tous les scénarios";
         if (TxtCatalogSearchPlaceholder != null) TxtCatalogSearchPlaceholder.Text = isEn
             ? "Filter (NPU, RAG, Audio, MXC...)"
             : "Filtrer (NPU, RAG, Audio, MXC...)";
