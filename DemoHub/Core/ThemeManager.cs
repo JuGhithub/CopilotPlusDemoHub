@@ -37,6 +37,9 @@ public static class ThemeManager
     private static readonly DependencyProperty HasCapturedOriginalsProperty =
         DependencyProperty.RegisterAttached("HasCapturedOriginals", typeof(bool), typeof(ThemeManager), new PropertyMetadata(false));
 
+    private static readonly DependencyProperty ForcedLightOverrideProperty =
+        DependencyProperty.RegisterAttached("ForcedLightOverride", typeof(bool), typeof(ThemeManager), new PropertyMetadata(false));
+
     public static void ToggleTheme()
     {
         ApplyTheme(CurrentTheme == AppThemeMode.Dark ? AppThemeMode.Light : AppThemeMode.Dark);
@@ -230,16 +233,30 @@ public static class ThemeManager
             if (origBg != null) SetLocalBg(fe, origBg);
             if (origBorder != null) SetLocalBorder(fe, origBorder);
             if (origFg != null) SetLocalFg(fe, origFg);
+
+            if ((bool)fe.GetValue(ForcedLightOverrideProperty))
+            {
+                fe.SetValue(ForcedLightOverrideProperty, false);
+                if (origFg == null && fe is Control cfReset)
+                    cfReset.ClearValue(Control.ForegroundProperty);
+                if (origBorder == null && fe is Button btnReset)
+                {
+                    btnReset.ClearValue(Control.BorderBrushProperty);
+                    btnReset.ClearValue(Control.BorderThicknessProperty);
+                }
+            }
             return effectiveInsideAccent;
         }
 
         // MODE CLAIR : remapper uniquement les surfaces sombres neutres & textes blancs hors badges vifs
+        bool remappedBgToLight = false;
         if (origBg != null && !selfIsVividAccent)
         {
             var mappedBg = MapDarkBgToLight(origBg);
             if (mappedBg != null)
             {
                 SetLocalBg(fe, mappedBg);
+                remappedBgToLight = true;
             }
         }
 
@@ -258,6 +275,24 @@ public static class ThemeManager
             if (mappedFg != null)
             {
                 SetLocalFg(fe, mappedFg);
+            }
+        }
+        else if (origFg == null && remappedBgToLight && !effectiveInsideAccent && fe is Control ctrl)
+        {
+            // Fix crucial : les boutons utilisant ModernButtonStyle (Foreground="White" via Style)
+            // avec un Background sombre surchargé (ex: #1E293B -> remappé #E2E8F0) gardaient un texte blanc illisible !
+            var effectiveFg = ctrl.Foreground;
+            if (effectiveFg != null && MapDarkFgToLight(effectiveFg) != null)
+            {
+                ctrl.Foreground = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A));
+                fe.SetValue(ForcedLightOverrideProperty, true);
+            }
+
+            if (origBorder == null && ctrl is Button btnLight)
+            {
+                btnLight.BorderBrush = new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1));
+                btnLight.BorderThickness = new Thickness(1);
+                fe.SetValue(ForcedLightOverrideProperty, true);
             }
         }
 
