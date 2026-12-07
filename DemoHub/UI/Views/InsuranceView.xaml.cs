@@ -219,7 +219,14 @@ public partial class InsuranceView : UserControl
 
         RefreshDeviceUI();
         PopulateDropdowns();
-        ReevaluateDeterministicVerdict();
+        if (_lastDecision != null)
+        {
+            EvaluateAndRenderDeterministicVerdict();
+        }
+        else
+        {
+            ResetAnalysisState();
+        }
     }
 
     public void RefreshDeviceUI()
@@ -278,10 +285,7 @@ public partial class InsuranceView : UserControl
         }
 
         UpdateOptionsVisibility();
-        ReevaluateDeterministicVerdict();
-
-        _lastAiSynthesisText = string.Empty;
-        RefreshOutputAreaPlaceholder();
+        ResetAnalysisState();
     }
 
     private void BtnFreeCase_Click(object sender, RoutedEventArgs e)
@@ -324,9 +328,7 @@ public partial class InsuranceView : UserControl
         }
 
         UpdateOptionsVisibility();
-        ReevaluateDeterministicVerdict();
-        _lastAiSynthesisText = string.Empty;
-        RefreshOutputAreaPlaceholder();
+        ResetAnalysisState();
     }
 
     private void CmbScenarioPreset_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -376,19 +378,19 @@ public partial class InsuranceView : UserControl
         }
 
         UpdateOptionsVisibility();
-        ReevaluateDeterministicVerdict();
+        ResetAnalysisState();
     }
 
     private void ContractText_Changed(object sender, TextChangedEventArgs e)
     {
         if (_isLoadingPreset) return;
-        ReevaluateDeterministicVerdict();
+        ResetAnalysisState();
     }
 
     private void ContractCheck_Changed(object sender, RoutedEventArgs e)
     {
         if (_isLoadingPreset) return;
-        ReevaluateDeterministicVerdict();
+        ResetAnalysisState();
     }
 
     private void UpdateOptionsVisibility()
@@ -442,7 +444,65 @@ public partial class InsuranceView : UserControl
         };
     }
 
-    private void ReevaluateDeterministicVerdict()
+    private static string FormatEuro(decimal amount, bool isEn)
+    {
+        var culture = isEn ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("fr-FR");
+        return $"{amount.ToString("N0", culture)} €";
+    }
+
+    private void ResetAnalysisState()
+    {
+        _lastDecision = null;
+        _lastAiSynthesisText = string.Empty;
+
+        bool isEn = _localizer?.CurrentLanguage == "en";
+
+        BorderVerdictBadge.Background = BrushNeutralBg;
+        BorderVerdictBadge.BorderBrush = BrushNeutralBorder;
+        TxtVerdictStatus.Foreground = BrushNeutralFg;
+        TxtVerdictStatus.Text = isEn ? "⏸ PENDING ANALYSIS" : "⏸ EN ATTENTE D'ANALYSE";
+
+        TxtVerdictEvent.Text = isEn
+            ? "Click 'Qualify Claim Locally' to evaluate coverage, clauses, and indemnity"
+            : "Cliquez sur « Qualifier le Sinistre en Local » pour évaluer la garantie, les clauses et le chiffrage";
+        TxtVerdictEvent.Foreground = BrushNeutralFg;
+
+        PanelClauses.Children.Clear();
+        BorderSafetyBanner.Visibility = Visibility.Collapsed;
+        BorderEscalationBanner.Visibility = Visibility.Collapsed;
+
+        var mutedBrush = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
+        TxtFinDeclared.Text = "--";
+        TxtFinDeclared.Foreground = mutedBrush;
+        TxtFinCapVetuste.Text = "--";
+        TxtFinCapVetuste.Foreground = mutedBrush;
+        TxtFinDeductible.Text = "--";
+        TxtFinDeductible.Foreground = mutedBrush;
+        TxtFinEstimate.Text = "--";
+        TxtFinEstimate.Foreground = mutedBrush;
+
+        TxtRequiredDocs.Text = isEn
+            ? "• Determined once local qualification is executed."
+            : "• Sera listé lors du lancement de la qualification locale.";
+        TxtNextActor.Text = isEn ? "Waiting for analysis..." : "En attente d'analyse...";
+        TxtNextAction.Text = isEn
+            ? "Rules engine + local Phi-4 model have not run yet on this claim."
+            : "Le moteur de règles et l'IA locale Phi-4 n'ont pas encore été exécutés sur ce dossier.";
+
+        if (!_isRunning)
+        {
+            LblLatency.Text = "-- ms";
+            LblThroughput.Text = "-- tok/s";
+            LblTokens.Text = "-- tok";
+            SetPipelineStep(0, isEn
+                ? "Ready • Configure the claim on the left and click 'Qualify Claim Locally'."
+                : "Prêt • Paramétrez le sinistre à gauche puis cliquez sur « Qualifier le Sinistre en Local ».");
+        }
+
+        DisplayActiveOutputTab();
+    }
+
+    private InsuranceDecisionResult EvaluateAndRenderDeterministicVerdict()
     {
         var input = BuildCurrentClaimInput();
         var decision = InsuranceRulesEngine.Evaluate(input);
@@ -480,6 +540,7 @@ public partial class InsuranceView : UserControl
         }
 
         TxtVerdictEvent.Text = decision.Evenement;
+        TxtVerdictEvent.Foreground = Brushes.White;
 
         // 2. Pills des clauses citées
         PanelClauses.Children.Clear();
@@ -528,34 +589,37 @@ public partial class InsuranceView : UserControl
         }
 
         // 4. Bandeau chiffrage déterministe F03
+        TxtFinDeclared.Foreground = Brushes.White;
         TxtFinDeclared.Text = decision.MontantDeclareEur.HasValue
-            ? $"{decision.MontantDeclareEur.Value:N0} €"
+            ? FormatEuro(decision.MontantDeclareEur.Value, isEn)
             : (isEn ? "N/A" : "Non saisi");
 
+        TxtFinCapVetuste.Foreground = new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1));
         if (decision.PlafondAppliqueEur.HasValue && decision.VetustePourcent.HasValue)
         {
-            TxtFinCapVetuste.Text = $"{decision.PlafondAppliqueEur.Value:N0} € / -{decision.VetustePourcent.Value:0}%";
+            TxtFinCapVetuste.Text = $"{FormatEuro(decision.PlafondAppliqueEur.Value, isEn)} / -{decision.VetustePourcent.Value:0}%";
         }
         else if (decision.VetustePourcent.HasValue)
         {
-            TxtFinCapVetuste.Text = $"Vétusté -{decision.VetustePourcent.Value:0}%";
+            TxtFinCapVetuste.Text = isEn ? $"Depr. -{decision.VetustePourcent.Value:0}%" : $"Vétusté -{decision.VetustePourcent.Value:0}%";
         }
         else if (decision.PlafondAppliqueEur.HasValue)
         {
-            TxtFinCapVetuste.Text = $"{decision.PlafondAppliqueEur.Value:N0} €";
+            TxtFinCapVetuste.Text = FormatEuro(decision.PlafondAppliqueEur.Value, isEn);
         }
         else
         {
             TxtFinCapVetuste.Text = "—";
         }
 
+        TxtFinDeductible.Foreground = new SolidColorBrush(Color.FromRgb(0xFB, 0xBF, 0x24));
         TxtFinDeductible.Text = decision.FranchiseEur.HasValue
-            ? $"{decision.FranchiseEur.Value:N0} €"
+            ? FormatEuro(decision.FranchiseEur.Value, isEn)
             : "—";
 
         if (decision.MontantEstimeEur.HasValue)
         {
-            TxtFinEstimate.Text = $"{decision.MontantEstimeEur.Value:N0} €";
+            TxtFinEstimate.Text = FormatEuro(decision.MontantEstimeEur.Value, isEn);
             TxtFinEstimate.Foreground = Brushes.White;
         }
         else if (decision.Statut == InsuranceDecisionStatus.NonPrisEnCharge)
@@ -579,30 +643,23 @@ public partial class InsuranceView : UserControl
         {
             DisplayActiveOutputTab();
         }
+
+        return decision;
     }
 
     private void RefreshOutputAreaPlaceholder()
     {
-        if (TabClientMessage.IsChecked == true || TabAuditJson.IsChecked == true)
-        {
-            DisplayActiveOutputTab();
-            return;
-        }
-
         bool isEn = _localizer?.CurrentLanguage == "en";
-        if (_lastDecision == null) return;
-
+        TxtOutput.FontFamily = new FontFamily("Segoe UI");
         TxtOutput.Text = isEn
-            ? $"[Deterministic Pre-Qualification Ready • {JulienAssurancesCorpus.CorpusReferenceId}]\n\n" +
-              $"Verdict: {JulienAssurancesCorpus.GetStatusDisplay(_lastDecision.Statut, true)}\n" +
-              $"Calculation (F03): {_lastDecision.CalculDetaille}\n" +
-              $"Rationale: {_lastDecision.ExplicationDeterministe}\n\n" +
-              "▶ Click 'Qualify Claim Locally' to run Phi-4 on your local NPU/GPU/CPU and generate the full insurer synthesis + photo cross-check + client email draft."
-            : $"[Pré-qualification déterministe instantanée • {JulienAssurancesCorpus.CorpusReferenceId}]\n\n" +
-              $"Statut : {JulienAssurancesCorpus.GetStatusDisplay(_lastDecision.Statut, false)}\n" +
-              $"Calcul déterministe (F03) : {_lastDecision.CalculDetaille}\n" +
-              $"Motif métier : {_lastDecision.ExplicationDeterministe}\n\n" +
-              "▶ Cliquez sur « Qualifier le Sinistre en Local » pour lancer Phi-4 sur votre PC (NPU/GPU/CPU) et obtenir la synthèse gestionnaire complète, le rapprochement photo et la réponse client personnalisée.";
+            ? "Waiting for local claim qualification...\n\n" +
+              "1. Pick a ready-to-run scenario (Water Damage, Auto, Home) or edit the policy & circumstances.\n" +
+              "2. Optionally upload or drag-and-drop a damage photo.\n" +
+              "3. Click 'Qualify Claim Locally' to run the Julien Assurances rules engine + local Phi-4 model on your Copilot+ PC."
+            : "En attente de lancement de la qualification locale...\n\n" +
+              "1. Sélectionnez un scénario prêt à l'emploi (Dégât des eaux, Auto, Habitation) ou modifiez le contrat et les circonstances.\n" +
+              "2. Ajoutez ou glissez-déposez une photo du sinistre si souhaité.\n" +
+              "3. Cliquez sur « Qualifier le Sinistre en Local » pour exécuter le moteur de règles Julien Assurances + Phi-4 en local sur votre PC Copilot+.";
     }
 
     private void OutputTab_Changed(object sender, RoutedEventArgs e)
@@ -613,7 +670,30 @@ public partial class InsuranceView : UserControl
 
     private void DisplayActiveOutputTab()
     {
-        if (_lastDecision == null) return;
+        bool isEn = _localizer?.CurrentLanguage == "en";
+
+        if (_lastDecision == null)
+        {
+            if (TabAuditJson.IsChecked == true)
+            {
+                TxtOutput.FontFamily = new FontFamily("Consolas");
+                TxtOutput.Text = isEn
+                    ? "// Run local claim qualification first to generate the auditable JSON output (p.114)."
+                    : "// Lancez d'abord la qualification locale pour générer la sortie JSON auditable (p.114).";
+            }
+            else if (TabClientMessage.IsChecked == true)
+            {
+                TxtOutput.FontFamily = new FontFamily("Segoe UI");
+                TxtOutput.Text = isEn
+                    ? "Run local claim qualification first to generate the client communication draft (D09)."
+                    : "Lancez d'abord la qualification locale pour générer la proposition de message client (D09).";
+            }
+            else
+            {
+                RefreshOutputAreaPlaceholder();
+            }
+            return;
+        }
 
         if (TabAuditJson.IsChecked == true)
         {
@@ -894,8 +974,7 @@ public partial class InsuranceView : UserControl
                 : "📁 Ingestion du dossier sinistre & de la pièce photographique locale...");
 
             var claimInput = BuildCurrentClaimInput();
-            ReevaluateDeterministicVerdict();
-            var decision = _lastDecision ?? InsuranceRulesEngine.Evaluate(claimInput);
+            var decision = EvaluateAndRenderDeterministicVerdict();
 
             // Étape 2 : Moteur de règles + RAG clauses
             SetPipelineStep(2, isEn
