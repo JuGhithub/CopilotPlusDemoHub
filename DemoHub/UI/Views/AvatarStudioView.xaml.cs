@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
@@ -24,7 +25,15 @@ public partial class AvatarStudioView : UserControl, IDisposable
 
     private string _currentSourcePath = string.Empty;
     private string _lastGeneratedPath = string.Empty;
+    private int _currentSeed = 42;
     private Process? _avatarProcess;
+
+    private Process? _daemonProcess;
+    private StreamWriter? _daemonWriter;
+    private StreamReader? _daemonReader;
+    private string _daemonDevice = string.Empty;
+    private readonly object _daemonLock = new();
+    private volatile bool _isDisposed = false;
 
     private static string FindRootFile(string relativePath)
     {
@@ -43,6 +52,102 @@ public partial class AvatarStudioView : UserControl, IDisposable
         if (File.Exists(full)) return full;
 
         return direct;
+    }
+
+    private void WarmupDaemonAsync()
+    {
+        if (_isDisposed) return;
+        string dev = GetSelectedDevice();
+        _ = Task.Run(() =>
+        {
+            if (_isDisposed) return;
+            EnsureDaemonRunning(dev);
+        });
+    }
+
+    private void EnsureDaemonRunning(string targetDevice)
+    {
+        lock (_daemonLock)
+        {
+            if (_isDisposed) return;
+            if (_daemonProcess != null && !_daemonProcess.HasExited &&
+                string.Equals(_daemonDevice, targetDevice, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            KillDaemon();
+
+            try
+            {
+                string scriptPath = FindRootFile("avatar_service.py");
+                string workingDir = System.IO.Path.GetDirectoryName(scriptPath) ?? AppDomain.CurrentDomain.BaseDirectory;
+                string args = $"\"{scriptPath}\" --action daemon --device {targetDevice}";
+
+                var psi = new ProcessStartInfo
+                {
+                    FileName = PythonPathHelper.GetPythonExe(),
+                    Arguments = args,
+                    WorkingDirectory = workingDir,
+                    UseShellExecute = false,
+                    RedirectStandardInput = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true,
+                    StandardOutputEncoding = System.Text.Encoding.UTF8,
+                    StandardInputEncoding = System.Text.Encoding.UTF8
+                };
+
+                _daemonProcess = Process.Start(psi);
+                if (_daemonProcess != null)
+                {
+                    _daemonProcess.ErrorDataReceived += (_, _) => { };
+                    _daemonProcess.BeginErrorReadLine();
+                    _daemonWriter = _daemonProcess.StandardInput;
+                    _daemonReader = _daemonProcess.StandardOutput;
+                    _daemonDevice = targetDevice;
+
+                    // Wait for ready handshake (emitted right after GPU cached load; 1-step kernel warmup runs in bg)
+                    string? readyLine = _daemonReader.ReadLine();
+                    if (string.IsNullOrWhiteSpace(readyLine) || readyLine.Contains("\"error\""))
+                    {
+                        KillDaemon();
+                    }
+                }
+            }
+            catch
+            {
+                KillDaemon();
+            }
+        }
+    }
+
+    private void KillDaemon()
+    {
+        lock (_daemonLock)
+        {
+            try
+            {
+                if (_daemonWriter != null)
+                {
+                    _daemonWriter.WriteLine("quit");
+                    _daemonWriter.Flush();
+                }
+                if (_daemonProcess != null && !_daemonProcess.HasExited)
+                {
+                    _daemonProcess.Kill(entireProcessTree: true);
+                    _daemonProcess.Dispose();
+                }
+            }
+            catch { }
+            finally
+            {
+                _daemonProcess = null;
+                _daemonWriter = null;
+                _daemonReader = null;
+                _daemonDevice = string.Empty;
+            }
+        }
     }
 
     public AvatarStudioView(
@@ -65,6 +170,9 @@ public partial class AvatarStudioView : UserControl, IDisposable
         string sampleMan = FindRootFile(System.IO.Path.Combine("Data", "Images", "portrait_homme.jpg"));
         LoadSourceImage(sampleMan);
         ApplyLocalization(_localizer);
+
+        Loaded += (s, e) => WarmupDaemonAsync();
+        Unloaded += (s, e) => KillDaemon();
     }
 
     private void LoadSourceImage(string filePath)
@@ -91,6 +199,36 @@ public partial class AvatarStudioView : UserControl, IDisposable
         }
     }
 
+    private void SourceCard_DragOver(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            e.Effects = DragDropEffects.Copy;
+        }
+        else
+        {
+            e.Effects = DragDropEffects.None;
+        }
+        e.Handled = true;
+    }
+
+    private void SourceCard_Drop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop) && e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
+        {
+            string? img = files.FirstOrDefault(f =>
+                f.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                f.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase) ||
+                f.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
+                f.EndsWith(".webp", StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrEmpty(img))
+            {
+                LoadSourceImage(img);
+                if (RadGenderAuto != null) RadGenderAuto.IsChecked = true;
+            }
+        }
+    }
+
     private void BtnImportImage_Click(object sender, RoutedEventArgs e)
     {
         var ofd = new OpenFileDialog
@@ -102,6 +240,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
         if (ofd.ShowDialog() == true)
         {
             LoadSourceImage(ofd.FileName);
+            if (RadGenderAuto != null) RadGenderAuto.IsChecked = true;
         }
     }
 
@@ -121,7 +260,6 @@ public partial class AvatarStudioView : UserControl, IDisposable
 
     private void BtnWebcam_Click(object sender, RoutedEventArgs e)
     {
-        // Check if Windows Camera or capture device is present
         MessageBox.Show(
             _localizer.Get("Avatar_WebcamNotice"),
             _localizer.Get("Avatar_WebcamTitle"),
@@ -134,13 +272,8 @@ public partial class AvatarStudioView : UserControl, IDisposable
     {
         if (LblStrengthVal != null)
         {
-            LblStrengthVal.Text = $"{(int)(SliderStrength.Value * 100)}%";
+            LblStrengthVal.Text = $"{(int)Math.Round(SliderStrength.Value * 100)}%";
         }
-    }
-
-    private void Style_Checked(object sender, RoutedEventArgs e)
-    {
-        // Handled dynamically on generate
     }
 
     public void RefreshDeviceUI()
@@ -149,20 +282,27 @@ public partial class AvatarStudioView : UserControl, IDisposable
         _isSyncingDevice = true;
         try
         {
-            string eff = _getEffectiveDevice?.Invoke() ?? "NPU";
-            if (eff.Equals("GPU", StringComparison.OrdinalIgnoreCase))
+            string eff = _getEffectiveDevice?.Invoke() ?? "GPU";
+            if (eff.Equals("CPU", StringComparison.OrdinalIgnoreCase))
             {
-                if (RadDeviceGpu != null && RadDeviceGpu.IsChecked != true) RadDeviceGpu.IsChecked = true;
+                if (RadDeviceCpu != null && RadDeviceCpu.IsChecked != true) RadDeviceCpu.IsChecked = true;
             }
             else
             {
-                if (RadDeviceNpu != null && RadDeviceNpu.IsChecked != true) RadDeviceNpu.IsChecked = true;
+                // GPU Intel Arc est le silicium recommandé pour la diffusion LoRA Pixar 3D (~0.87s)
+                if (RadDeviceGpu != null && RadDeviceGpu.IsChecked != true) RadDeviceGpu.IsChecked = true;
             }
             UpdateDeviceUi();
         }
         finally
         {
             _isSyncingDevice = false;
+        }
+
+        if (IsLoaded && !string.Equals(_daemonDevice, GetSelectedDevice(), StringComparison.OrdinalIgnoreCase))
+        {
+            KillDaemon();
+            WarmupDaemonAsync();
         }
     }
 
@@ -172,35 +312,54 @@ public partial class AvatarStudioView : UserControl, IDisposable
         string dev = GetSelectedDevice();
         _setSelectedDevice?.Invoke(dev);
         UpdateDeviceUi();
+        if (IsLoaded)
+        {
+            KillDaemon();
+            WarmupDaemonAsync();
+        }
     }
 
     private string GetSelectedDevice()
     {
-        if (RadDeviceGpu?.IsChecked == true) return "GPU";
-        if (RadDeviceNpu?.IsChecked == true) return "NPU";
-        string dev = _getEffectiveDevice?.Invoke() ?? "NPU";
-        return dev.Contains("GPU", StringComparison.OrdinalIgnoreCase) ? "GPU" : "NPU";
+        if (RadDeviceCpu?.IsChecked == true) return "CPU";
+        return "GPU";
     }
 
     private void UpdateDeviceUi()
     {
         if (BtnGenerateAvatar == null) return;
         string dev = GetSelectedDevice();
-        if (dev == "NPU")
+        bool isEn = _localizer?.CurrentLanguage == "en";
+
+        if (dev == "CPU")
         {
-            BtnGenerateAvatar.Content = _localizer?.Get("Avatar_BtnGenerateNpu") ?? $"✨ Générer l'Avatar 3D (⚡ {SiliconDetector.NpuName})";
-            BtnGenerateAvatar.ToolTip = _localizer?.CurrentLanguage == "en"
-                ? $"Run ultra-fast Image-to-Image inference on {SiliconDetector.NpuName} (1.3s, ~5W)"
-                : $"Lancer l'inférence Image-to-Image ultra-rapide sur {SiliconDetector.NpuName} (1.3s, ~5W)";
-            if (LblResultCardTitle != null) LblResultCardTitle.Text = _localizer?.Get("Avatar_CardResultNpu") ?? $"✨ AVATAR 3D GÉNÉRÉ ({SiliconDetector.NpuName.ToUpperInvariant()})";
+            BtnGenerateAvatar.Content = isEn
+                ? "✨ Transform to Pixar 3D (💻 Host CPU)"
+                : "✨ Transformer en Pixar 3D (💻 CPU Hôte)";
+            BtnGenerateAvatar.ToolTip = isEn
+                ? "Run Pixar 3D LoRA diffusion on Host CPU (~25s comparison mode)"
+                : "Lancer la diffusion LoRA Pixar 3D sur CPU hôte (~25 s, mode comparatif)";
+            if (LblResultCardTitle != null)
+            {
+                LblResultCardTitle.Text = isEn
+                    ? "🎬 GENERATED PIXAR 3D AVATAR (HOST CPU)"
+                    : "🎬 AVATAR PIXAR 3D GÉNÉRÉ (CPU HÔTE)";
+            }
         }
         else
         {
-            BtnGenerateAvatar.Content = _localizer?.Get("Avatar_BtnGenerateGpu") ?? $"✨ Générer l'Avatar 3D (🎮 {SiliconDetector.GpuName})";
-            BtnGenerateAvatar.ToolTip = _localizer?.CurrentLanguage == "en"
-                ? $"Run 4-step local Image-to-Image inference on {SiliconDetector.GpuName} (~4.7s)"
-                : $"Lancer l'inférence Image-to-Image locale en 4 étapes sur {SiliconDetector.GpuName} (~4.7s)";
-            if (LblResultCardTitle != null) LblResultCardTitle.Text = _localizer?.Get("Avatar_CardResultGpu") ?? $"✨ AVATAR 3D GÉNÉRÉ ({SiliconDetector.GpuName.ToUpperInvariant()})";
+            BtnGenerateAvatar.Content = isEn
+                ? $"✨ Transform to Pixar 3D (🎮 {SiliconDetector.GpuName})"
+                : $"✨ Transformer en Pixar 3D (🎮 {SiliconDetector.GpuName})";
+            BtnGenerateAvatar.ToolTip = isEn
+                ? $"Run ultra-fast Pixar 3D LoRA diffusion on {SiliconDetector.GpuName} (~0.9s)"
+                : $"Lancer la diffusion LoRA Pixar 3D ultra-rapide sur {SiliconDetector.GpuName} (~0,9 s)";
+            if (LblResultCardTitle != null)
+            {
+                LblResultCardTitle.Text = isEn
+                    ? $"🎬 GENERATED PIXAR 3D AVATAR ({SiliconDetector.GpuName.ToUpperInvariant()})"
+                    : $"🎬 AVATAR PIXAR 3D GÉNÉRÉ ({SiliconDetector.GpuName.ToUpperInvariant()})";
+            }
         }
     }
 
@@ -211,15 +370,19 @@ public partial class AvatarStudioView : UserControl, IDisposable
         return "auto";
     }
 
-    private string GetSelectedStyle()
+    private async void BtnGenerateAvatar_Click(object sender, RoutedEventArgs e)
     {
-        if (RadStyleAnime?.IsChecked == true) return "anime";
-        if (RadStyleCyberpunk?.IsChecked == true) return "cyberpunk";
-        if (RadStyleVintage60s?.IsChecked == true) return "vintage_60s";
-        return "cartoon";
+        _currentSeed = 42;
+        await RunGenerationAsync(_currentSeed);
     }
 
-    private async void BtnGenerateAvatar_Click(object sender, RoutedEventArgs e)
+    private async void BtnVariation_Click(object sender, RoutedEventArgs e)
+    {
+        _currentSeed = Random.Shared.Next(100, 99999);
+        await RunGenerationAsync(_currentSeed);
+    }
+
+    private async Task RunGenerationAsync(int seed)
     {
         if (string.IsNullOrWhiteSpace(_currentSourcePath) || !File.Exists(_currentSourcePath))
         {
@@ -228,7 +391,6 @@ public partial class AvatarStudioView : UserControl, IDisposable
         }
 
         string device = GetSelectedDevice();
-        string style = GetSelectedStyle();
         string gender = GetSelectedGender();
         double strength = SliderStrength.Value;
         string scriptPath = FindRootFile("avatar_service.py");
@@ -236,17 +398,18 @@ public partial class AvatarStudioView : UserControl, IDisposable
 
         string outDir = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Images", "outputs");
         Directory.CreateDirectory(outDir);
-        string outPath = System.IO.Path.Combine(outDir, $"avatar_{DateTime.Now:yyyyMMdd_HHmmss}_{device}_{style}_{gender}.jpg");
+        string outPath = System.IO.Path.Combine(outDir, $"pixar3d_{DateTime.Now:yyyyMMdd_HHmmss}_{device}_{gender}_s{seed}.jpg");
 
         // UI State: In-Progress
         BtnGenerateAvatar.IsEnabled = false;
+        BtnVariation.IsEnabled = false;
         BtnImportImage.IsEnabled = false;
         BtnSampleMan.IsEnabled = false;
         BtnSampleWoman.IsEnabled = false;
         OverlayGenerating.Visibility = Visibility.Visible;
         PanelResultPlaceholder.Visibility = Visibility.Collapsed;
 
-        string devLabel = device == "NPU" ? SiliconDetector.NpuName : SiliconDetector.GpuName;
+        string devLabel = device == "CPU" ? "CPU" : SiliconDetector.GpuName;
         LblResultStatus.Text = string.Format(_localizer.Get("Avatar_StatusInferring"), devLabel);
         LblGeneratingStatus.Text = string.Format(_localizer.Get("Avatar_StatusInferring"), devLabel);
         BadgeSpeed.Visibility = Visibility.Collapsed;
@@ -259,12 +422,65 @@ public partial class AvatarStudioView : UserControl, IDisposable
 
         await Task.Run(() =>
         {
+            // 1. Try persistent warm daemon first (~0.87s on GPU!)
+            try
+            {
+                EnsureDaemonRunning(device);
+                if (_daemonProcess != null && !_daemonProcess.HasExited && _daemonWriter != null && _daemonReader != null)
+                {
+                    lock (_daemonLock)
+                    {
+                        var reqObj = new
+                        {
+                            image = _currentSourcePath,
+                            output = outPath,
+                            gender = gender,
+                            strength = Math.Round(strength, 2),
+                            steps = 6,
+                            guidance = 1.8,
+                            seed = seed,
+                            device = device
+                        };
+                        _daemonWriter.WriteLine(JsonSerializer.Serialize(reqObj));
+                        _daemonWriter.Flush();
+
+                        string? respLine = _daemonReader.ReadLine();
+                        if (!string.IsNullOrWhiteSpace(respLine))
+                        {
+                            using var doc = JsonDocument.Parse(respLine);
+                            var root = doc.RootElement;
+                            string type = root.TryGetProperty("type", out var tp) ? tp.GetString() ?? "" : "";
+                            if (type == "complete")
+                            {
+                                finalOutput = root.GetProperty("output").GetString() ?? outPath;
+                                inferTimeMs = root.GetProperty("infer_time_ms").GetInt32();
+                                if (root.TryGetProperty("device", out var dProp))
+                                {
+                                    completedDevice = dProp.GetString() ?? device;
+                                }
+                                return;
+                            }
+                            else if (type == "error")
+                            {
+                                lastError = root.GetProperty("message").GetString() ?? "Erreur d'inférence";
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                KillDaemon();
+            }
+
+            // 2. Fallback to one-shot process if daemon failed
             try
             {
                 var psi = new ProcessStartInfo
                 {
                     FileName = PythonPathHelper.GetPythonExe(),
-                    Arguments = $"\"{scriptPath}\" --image \"{_currentSourcePath}\" --output \"{outPath}\" --style {style} --gender {gender} --strength {strength.ToString("F2", CultureInfo.InvariantCulture)} --steps 4 --device {device}",
+                    Arguments = $"\"{scriptPath}\" --image \"{_currentSourcePath}\" --output \"{outPath}\" --style pixar --gender {gender} --strength {strength.ToString("F2", CultureInfo.InvariantCulture)} --steps 6 --guidance 1.8 --seed {seed} --device {device}",
                     WorkingDirectory = workingDir,
                     UseShellExecute = false,
                     RedirectStandardOutput = true,
@@ -276,6 +492,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
                 _avatarProcess = Process.Start(psi);
                 if (_avatarProcess != null)
                 {
+                    var errTask = _avatarProcess.StandardError.ReadToEndAsync();
                     string? line;
                     while ((line = _avatarProcess.StandardOutput.ReadLine()) != null)
                     {
@@ -305,18 +522,13 @@ public partial class AvatarStudioView : UserControl, IDisposable
                         catch { }
                     }
 
-                    string stderr = _avatarProcess.StandardError.ReadToEnd();
+                    string stderr = errTask.GetAwaiter().GetResult();
                     _avatarProcess.WaitForExit();
                     if (_avatarProcess.ExitCode != 0 && string.IsNullOrEmpty(finalOutput))
                     {
-                        if (!string.IsNullOrWhiteSpace(stderr))
-                        {
-                            lastError = stderr.Trim();
-                        }
-                        else if (string.IsNullOrWhiteSpace(lastError))
-                        {
-                            lastError = $"Code d'erreur {_avatarProcess.ExitCode} (Modèle manquant dans models/ ou dépendance OpenVINO manquante)";
-                        }
+                        lastError = !string.IsNullOrWhiteSpace(stderr)
+                            ? stderr.Trim()
+                            : (string.IsNullOrWhiteSpace(lastError) ? $"Code d'erreur {_avatarProcess.ExitCode}" : lastError);
                     }
                 }
             }
@@ -334,6 +546,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
         // UI State: Complete
         OverlayGenerating.Visibility = Visibility.Collapsed;
         BtnGenerateAvatar.IsEnabled = true;
+        BtnVariation.IsEnabled = true;
         BtnImportImage.IsEnabled = true;
         BtnSampleMan.IsEnabled = true;
         BtnSampleWoman.IsEnabled = true;
@@ -370,22 +583,22 @@ public partial class AvatarStudioView : UserControl, IDisposable
 
                 if (liveWatts > 0)
                 {
-                    TxtWatts.Text = $"🔋 {liveWatts:F1} W (Mesuré)";
+                    TxtWatts.Text = $"🔋 {liveWatts:F1} W";
                     BadgeWatts.Visibility = Visibility.Visible;
                 }
                 else
                 {
-                    TxtWatts.Text = "🔋 Non mesuré (N/A)";
+                    TxtWatts.Text = completedDevice.Equals("CPU", StringComparison.OrdinalIgnoreCase) ? "💻 CPU" : "🎮 GPU Arc";
                     BadgeWatts.Visibility = Visibility.Visible;
                 }
 
-                string targetName = completedDevice.Equals("NPU", StringComparison.OrdinalIgnoreCase)
-                    ? SiliconDetector.NpuName
+                string targetName = completedDevice.Equals("CPU", StringComparison.OrdinalIgnoreCase)
+                    ? "CPU"
                     : SiliconDetector.GpuName;
                 LblResultStatus.Text = string.Format(_localizer.Get("Avatar_StatusSuccess"), sec, targetName);
 
                 _ = EnterpriseTelemetryService.Instance.RecordInferenceAsync(
-                    demoName: "Avatar Studio 3D",
+                    demoName: "Avatar Studio Pixar 3D",
                     requestedSilicon: device,
                     effectiveSilicon: completedDevice,
                     siliconDeviceName: targetName,
@@ -412,7 +625,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
         var sfd = new SaveFileDialog
         {
             Title = _localizer.Get("Avatar_SaveDialogTitle"),
-            FileName = $"avatar_cartoon_{DateTime.Now:yyyyMMdd_HHmmss}.jpg",
+            FileName = $"avatar_pixar3d_{DateTime.Now:yyyyMMdd_HHmmss}.jpg",
             Filter = "Image JPEG (*.jpg)|*.jpg|Image PNG (*.png)|*.png"
         };
 
@@ -432,28 +645,30 @@ public partial class AvatarStudioView : UserControl, IDisposable
 
     public void ApplyLocalization(LocalizationService localizer)
     {
+        if (localizer == null) return;
         _localizer = localizer;
+        bool isEn = _localizer.CurrentLanguage == "en";
+
         LblAvatarTitle.Text = _localizer.Get("Avatar_Title");
         LblAvatarSub.Text = _localizer.Get("Avatar_Subtitle");
         if (TxtModelBadge != null)
         {
-            TxtModelBadge.Text = _localizer.CurrentLanguage == "en"
-                ? "Model: LCM DreamShaper (Diffusion 8-bit NPU)"
-                : "Modèle : LCM DreamShaper (Diffusion 8-bit NPU)";
+            TxtModelBadge.Text = isEn
+                ? "Model: LCM DreamShaper + Pixar 3D LoRA (GPU)"
+                : "Modèle : LCM DreamShaper + LoRA Pixar 3D (GPU)";
             if (BadgeModelContainer != null)
             {
-                BadgeModelContainer.ToolTip = _localizer.CurrentLanguage == "en"
-                    ? "Ultra-fast image generation powered by 8-bit quantized Latent Consistency Model (LCM) optimized for NPU."
-                    : "Génération d'images ultra-rapide par Latent Consistency Model (LCM) quantifié 8-bit pour silicium NPU.";
+                BadgeModelContainer.ToolTip = isEn
+                    ? "Local Image-to-Image Latent Consistency diffusion with Pixar 3D LoRA adapter accelerated on Intel Arc GPU (~0.9s)."
+                    : "Diffusion Image-to-Image locale LCM avec adaptateur LoRA Pixar 3D accéléré sur GPU Intel Arc (~0,9 s).";
             }
         }
+
         BtnImportImage.Content = _localizer.Get("Avatar_BtnImportImage");
         BtnSampleMan.Content = _localizer.Get("Avatar_BtnSampleMan");
         BtnSampleWoman.Content = _localizer.Get("Avatar_BtnSampleWoman");
         BtnWebcam.Content = _localizer.Get("Avatar_BtnWebcam");
         LblAvatarAcceleratorLabel.Text = _localizer.Get("Avatar_LabelAccelerator");
-        LblAvatarStyleLabel.Text = _localizer.Get("Avatar_LabelStyle");
-        LblAvatarIntensityLabel.Text = _localizer.Get("Avatar_LabelIntensity");
         LblSourceCardTitle.Text = _localizer.Get("Avatar_CardSource");
         TxtSourcePlaceholder.Text = _localizer.Get("Avatar_SourcePlaceholder");
         BtnSaveAvatar.Content = _localizer.Get("Avatar_BtnExport");
@@ -463,6 +678,34 @@ public partial class AvatarStudioView : UserControl, IDisposable
         LblTechTitle.Text = _localizer.Get("Avatar_TechTitle");
         LblTechDesc.Text = _localizer.Get("Avatar_TechDesc");
 
+        if (LblPixarSignature != null)
+        {
+            LblPixarSignature.Text = isEn
+                ? "Signature effect: High-Fidelity Pixar 3D Filter (LoRA)"
+                : "Effet unique : Filtre Pixar 3D Haute Fidélité (LoRA)";
+        }
+        if (LblBannerInfo != null)
+        {
+            LblBannerInfo.Text = isEn
+                ? "Local Pixar 3D Filter via Latent Diffusion + 3D LoRA • 100% on-device, zero cloud upload"
+                : "Filtre Pixar 3D par Diffusion Latente + LoRA 3D • 100 % local, aucune photo envoyée dans le cloud";
+        }
+        if (BtnVariation != null)
+        {
+            BtnVariation.Content = isEn ? "🎲 New Variation" : "🎲 Autre variation";
+            BtnVariation.ToolTip = isEn
+                ? "Generate a fresh Pixar 3D variation (new seed) in ~0.9s"
+                : "Générer une nouvelle variation Pixar 3D (autre seed) en ~0,9 s";
+        }
+        if (RadDeviceGpu != null)
+        {
+            RadDeviceGpu.Content = isEn ? "🎮 Intel Arc GPU (~0.9 s)" : "🎮 GPU Intel Arc (~0.9 s)";
+        }
+        if (RadDeviceCpu != null)
+        {
+            RadDeviceCpu.Content = isEn ? "💻 Host CPU (~25 s)" : "💻 CPU (~25 s)";
+        }
+
         if (string.IsNullOrWhiteSpace(LblResultStatus.Text) ||
             LblResultStatus.Text.StartsWith("Prêt") ||
             LblResultStatus.Text.StartsWith("Ready"))
@@ -470,56 +713,41 @@ public partial class AvatarStudioView : UserControl, IDisposable
             LblResultStatus.Text = _localizer.Get("Avatar_StatusReady");
         }
 
-        bool isEn = _localizer?.CurrentLanguage == "en";
-        if (RadStyleCartoon != null)
-        {
-            RadStyleCartoon.Content = isEn ? "🎨 3D Cartoon" : "🎨 Cartoon 3D";
-        }
-
-        if (RadStyleVintage60s != null)
-        {
-            RadStyleVintage60s.Content = isEn ? "🎞️ 1960s Vintage" : "🎞️ Années 60";
-            RadStyleVintage60s.ToolTip = isEn
-                ? "1960s vintage film photography aging (Kodachrome grain, warm sepia, retro patina)"
-                : "Vieillissement photo argentique style années 1960 (grain Kodachrome, sépia chaud, patine d'époque)";
-        }
-
-        bool isEnglish = _localizer?.CurrentLanguage == "en";
         if (LblAvatarGenderLabel != null)
         {
-            LblAvatarGenderLabel.Text = isEnglish ? "SUBJECT :" : "SUJET :";
+            LblAvatarGenderLabel.Text = isEn ? "SUBJECT :" : "SUJET :";
         }
         if (RadGenderAuto != null)
         {
-            RadGenderAuto.Content = isEnglish ? "🤖 Auto" : "🤖 Auto";
-            RadGenderAuto.ToolTip = isEnglish
+            RadGenderAuto.Content = "🤖 Auto";
+            RadGenderAuto.ToolTip = isEn
                 ? "Smart automatic subject detection & facial likeness preservation"
                 : "Détection automatique intelligente du sujet et préservation des traits";
         }
         if (RadGenderMale != null)
         {
-            RadGenderMale.Content = isEnglish ? "👨 Man" : "👨 Homme";
-            RadGenderMale.ToolTip = isEnglish
-                ? "Strictly preserve masculine features, jawline and beard (anti-drift)"
-                : "Préserve strictement les traits masculins, barbe et mâchoire (anti-dérive)";
+            RadGenderMale.Content = isEn ? "👨 Man" : "👨 Homme";
+            RadGenderMale.ToolTip = isEn
+                ? "Preserve masculine facial features and light stubble"
+                : "Préserve fidèlement les traits masculins et la barbe légère";
         }
         if (RadGenderFemale != null)
         {
-            RadGenderFemale.Content = isEnglish ? "👩 Woman" : "👩 Femme";
-            RadGenderFemale.ToolTip = isEnglish
-                ? "Strictly preserve feminine facial features and eyes"
-                : "Préserve strictement les traits féminins, regard et chevelure";
+            RadGenderFemale.Content = isEn ? "👩 Woman" : "👩 Femme";
+            RadGenderFemale.ToolTip = isEn
+                ? "Preserve feminine facial features, eyes and hair"
+                : "Préserve fidèlement les traits féminins, le regard et la chevelure";
         }
         if (LblAvatarIntensityLabel != null)
         {
-            LblAvatarIntensityLabel.Text = isEnglish ? "FACE FIDELITY :" : "FIDÉLITÉ VISAGE :";
-            LblAvatarIntensityLabel.ToolTip = isEnglish
-                ? "45% = Ideal balance between facial likeness and 3D stylization"
-                : "45% = Équilibre idéal entre ressemblance parfaite et stylisation 3D";
+            LblAvatarIntensityLabel.Text = isEn ? "PIXAR 3D INTENSITY :" : "INTENSITÉ PIXAR 3D :";
+            LblAvatarIntensityLabel.ToolTip = isEn
+                ? "55% = Ideal balance between photo likeness and authentic Pixar 3D look"
+                : "55% = Équilibre idéal entre ressemblance photo et style Pixar 3D prononcé";
         }
-        if (TxtDocHelp != null) TxtDocHelp.Text = isEnglish ? "Guide & Doc" : "Guide & Doc";
-        if (BtnDocHelp != null) BtnDocHelp.ToolTip = isEnglish 
-            ? "Demo Guide, Pitch & Architecture (FR / EN)" 
+        if (TxtDocHelp != null) TxtDocHelp.Text = "Guide & Doc";
+        if (BtnDocHelp != null) BtnDocHelp.ToolTip = isEn
+            ? "Demo Guide, Pitch & Architecture (FR / EN)"
             : "Guide de démonstration, pitch & architecture (FR / EN)";
 
         UpdateDeviceUi();
@@ -527,6 +755,8 @@ public partial class AvatarStudioView : UserControl, IDisposable
 
     public void Dispose()
     {
+        _isDisposed = true;
+        KillDaemon();
         try
         {
             if (_avatarProcess != null && !_avatarProcess.HasExited)

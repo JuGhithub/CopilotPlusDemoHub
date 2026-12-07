@@ -470,17 +470,17 @@
       },
       {
         cat: "silicon",
-        nameFr: "🎨 Studio Avatar Cartoon 3D", nameEn: "🎨 Cartoon 3D Avatar Studio",
-        models: "Diffusion LCM Dreamshaper (OpenVINO GenAI)",
-        cpuFr: "Très lent sur la génération d'image par diffusion (plusieurs dizaines de secondes).",
-        cpuEn: "Very slow for diffusion image generation (tens of seconds).",
-        gpuFr: "Très rapide pour la diffusion 512×512 grâce à la bande passante mémoire élevée.",
-        gpuEn: "Very fast for 512×512 diffusion thanks to high memory bandwidth.",
-        npuFr: "Exécutable sur NPU (avec cache compilé OpenVINO) : démonstration forte de sobriété.",
-        npuEn: "Runs on NPU (with compiled OpenVINO cache): strong low-power generative demo.",
-        badgeFr: "🎮 GPU (Vitesse) / ⚡ NPU (Sobriété)", badgeEn: "🎮 GPU (Speed) / ⚡ NPU (Efficiency)", cls: "gpu",
-        pitchFr: "« Génération d'images par diffusion 100 % locale sur PC portable. »",
-        pitchEn: "\"100% local generative image diffusion on a laptop.\""
+        nameFr: "🎬 Studio Avatar Pixar 3D", nameEn: "🎬 Pixar 3D Avatar Studio",
+        models: "LCM DreamShaper + LoRA Pixar 3D (OpenVINO GenAI)",
+        cpuFr: "Mode comparatif fonctionnel mais très lent sur diffusion + LoRA (~25 s par portrait).",
+        cpuEn: "Functional comparison mode, but very slow for diffusion + LoRA (~25 s per portrait).",
+        gpuFr: "Roi de la démo : ~0,87 s par portrait Pixar 3D 512×512 (28× plus rapide que le CPU) grâce à l'iGPU Intel Arc 140V.",
+        gpuEn: "Star of the demo: ~0.87 s per 512x512 Pixar 3D portrait (28x faster than CPU) on Intel Arc 140V iGPU.",
+        npuFr: "Non adapté aux graphes LoRA dynamiques OpenVINO INT8 ; déporté automatiquement vers l'iGPU Intel Arc.",
+        npuEn: "Not suited for dynamic OpenVINO INT8 LoRA graphs; automatically routed to Intel Arc iGPU.",
+        badgeFr: "🎮 GPU Intel Arc (~0,9 s • 28× vs CPU)", badgeEn: "🎮 Intel Arc GPU (~0.9 s • 28x vs CPU)", cls: "gpu",
+        pitchFr: "« Filtre portrait Pixar 3D qualité studio en moins d'une seconde, 100 % sur le PC. »",
+        pitchEn: "\"Studio-grade Pixar 3D portrait filter in under 1 second, 100% on-device.\""
       },
       {
         cat: "silicon",
