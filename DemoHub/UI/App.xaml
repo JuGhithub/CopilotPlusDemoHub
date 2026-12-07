@@ -33,6 +33,16 @@
             <SolidColorBrush x:Key="PillBgBrush" Color="#1E293B" />
             <SolidColorBrush x:Key="NavActiveBgBrush" Color="#1E293B" />
             <SolidColorBrush x:Key="NavHoverBgBrush" Color="#1A243D" />
+            <SolidColorBrush x:Key="IconBadgeBgBrush" Color="#162540" />
+            <SolidColorBrush x:Key="IconBadgeBorderBrush" Color="#2A3E5E" />
+            <SolidColorBrush x:Key="TagPillBgBrush" Color="#0A1221" />
+            <SolidColorBrush x:Key="TagPillBorderBrush" Color="#23334D" />
+            <SolidColorBrush x:Key="TagPillFgBrush" Color="#7DD3FC" />
+            <SolidColorBrush x:Key="AccentBadgeBgBrush" Color="#0C4A6E" />
+            <SolidColorBrush x:Key="AccentBadgeFgBrush" Color="#BAE6FD" />
+            <SolidColorBrush x:Key="SuccessBadgeBgBrush" Color="#064E3B" />
+            <SolidColorBrush x:Key="SuccessBadgeFgBrush" Color="#34D399" />
+            <SolidColorBrush x:Key="SubtleSurfaceBrush" Color="#0F172A" />
 
             <!-- Card Style -->
             <Style x:Key="CardBorderStyle" TargetType="Border">

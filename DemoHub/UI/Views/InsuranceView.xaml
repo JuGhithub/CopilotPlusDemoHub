@@ -5,10 +5,10 @@
 
     <UserControl.Resources>
         <Style x:Key="InsChipButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="#162032" />
-            <Setter Property="BorderBrush" Value="#334155" />
+            <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="#CBD5E1" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Padding" Value="9,5" />
@@ -25,9 +25,9 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bdr" Property="Background" Value="#1E3A5F" />
-                                <Setter TargetName="bdr" Property="BorderBrush" Value="{StaticResource CopilotCyanBrush}" />
-                                <Setter Property="Foreground" Value="White" />
+                                <Setter TargetName="bdr" Property="Background" Value="{DynamicResource NavActiveBgBrush}" />
+                                <Setter TargetName="bdr" Property="BorderBrush" Value="{DynamicResource CopilotCyanBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -36,7 +36,7 @@
         </Style>
 
         <Style x:Key="InsCheckBoxStyle" TargetType="CheckBox">
-            <Setter Property="Foreground" Value="#CBD5E1" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="FontSize" Value="11" />
             <Setter Property="Margin" Value="0,0,12,4" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -44,7 +44,7 @@
         </Style>
 
         <Style x:Key="InsTabRadioStyle" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="#94A3B8" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Padding" Value="10,5" />
@@ -53,18 +53,18 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="tabBdr" Background="#0F172A" BorderBrush="#334155" BorderThickness="1"
+                        <Border x:Name="tabBdr" Background="{DynamicResource PillBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"
                                 CornerRadius="6" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="tabBdr" Property="Background" Value="#0C4A6E" />
-                                <Setter TargetName="tabBdr" Property="BorderBrush" Value="{StaticResource CopilotCyanBrush}" />
+                                <Setter TargetName="tabBdr" Property="Background" Value="#0284C7" />
+                                <Setter TargetName="tabBdr" Property="BorderBrush" Value="{DynamicResource CopilotCyanBrush}" />
                                 <Setter Property="Foreground" Value="White" />
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="tabBdr" Property="BorderBrush" Value="{StaticResource CopilotCyanBrush}" />
+                                <Setter TargetName="tabBdr" Property="BorderBrush" Value="{DynamicResource CopilotCyanBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -88,27 +88,27 @@
             <StackPanel Grid.Column="0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="LblHeaderTitle" Text="POSTE GESTIONNAIRE SINISTRES • JULIEN ASSURANCES"
-                               FontSize="19" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" />
-                    <Border Background="#064E3B" BorderBrush="#10B981" BorderThickness="1" CornerRadius="10"
+                               FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                    <Border Background="{DynamicResource SuccessBadgeBgBrush}" BorderBrush="{DynamicResource NpuGreenBrush}" BorderThickness="1" CornerRadius="10"
                             Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
                         <TextBlock x:Name="LblHeaderCorpusTag" Text="JA-OPS-2026-V1 • FICTIF"
-                                   FontSize="10" FontWeight="Bold" Foreground="#34D399" />
+                                   FontSize="10" FontWeight="Bold" Foreground="{DynamicResource SuccessBadgeFgBrush}" />
                     </Border>
                 </StackPanel>
                 <TextBlock x:Name="LblHeaderSub"
                            Text="IA Locale sur Copilot+ PC (NPU/GPU/CPU) • Dégâts des eaux, Auto &amp; Habitation • Moteur de règles déterministe + Phi-4 local"
-                           FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" />
+                           FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" />
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Border Background="#0F172A" BorderBrush="#10B981" BorderThickness="1" CornerRadius="6"
+                <Border Background="{DynamicResource SuccessBadgeBgBrush}" BorderBrush="{DynamicResource NpuGreenBrush}" BorderThickness="1" CornerRadius="6"
                         Padding="9,5" Margin="0,0,8,0">
                     <TextBlock x:Name="LblLocalBadge" Text="🔒 100% Local • RGPD A07"
-                               FontSize="11" FontWeight="SemiBold" Foreground="#34D399" />
+                               FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBadgeFgBrush}" />
                 </Border>
                 <Button x:Name="BtnViewReferentiel" Click="BtnViewReferentiel_Click"
-                        Background="#172554" BorderBrush="#38BDF8" BorderThickness="1"
-                        Foreground="#38BDF8" FontSize="11" FontWeight="SemiBold"
+                        Background="{DynamicResource AccentBadgeBgBrush}" BorderBrush="{DynamicResource CopilotCyanBrush}" BorderThickness="1"
+                        Foreground="{DynamicResource AccentBadgeFgBrush}" FontSize="11" FontWeight="SemiBold"
                         Padding="10,6" Margin="0,0,8,0" Cursor="Hand">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
@@ -118,7 +118,7 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="bdr" Property="Background" Value="#1E3A8A" />
+                                    <Setter TargetName="bdr" Property="Background" Value="{DynamicResource NavActiveBgBrush}" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -126,8 +126,8 @@
                     <TextBlock x:Name="TxtBtnReferentiel" Text="📄 Référentiel Contrat" />
                 </Button>
                 <Button x:Name="BtnDocHelp" Click="BtnDocHelp_Click"
-                        Background="#1E293B" BorderBrush="#334155" BorderThickness="1"
-                        Foreground="#CBD5E1" FontSize="11" FontWeight="SemiBold"
+                        Background="{DynamicResource PillBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"
+                        Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11" FontWeight="SemiBold"
                         Padding="10,6" Cursor="Hand">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
@@ -137,8 +137,8 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="bdr" Property="BorderBrush" Value="{StaticResource CopilotCyanBrush}" />
-                                    <Setter Property="Foreground" Value="White" />
+                                    <Setter TargetName="bdr" Property="BorderBrush" Value="{DynamicResource CopilotCyanBrush}" />
+                                    <Setter TargetName="bdr" Property="Background" Value="{DynamicResource NavHoverBgBrush}" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>

@@ -5,7 +5,7 @@
 
     <UserControl.Resources>
         <Style x:Key="WelcomeFilterPillStyle" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="#94A3B8" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontSize" Value="11.5" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Padding" Value="12,5" />
@@ -14,7 +14,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="pill" Background="#0F172A" BorderBrush="#26354D" BorderThickness="1"
+                        <Border x:Name="pill" Background="{DynamicResource PillBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"
                                 CornerRadius="14" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
@@ -53,7 +53,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Background="#162540" BorderBrush="#2A3E5E" BorderThickness="1"
+                        <Border Grid.Column="0" Background="{DynamicResource IconBadgeBgBrush}" BorderBrush="{DynamicResource IconBadgeBorderBrush}" BorderThickness="1"
                                 CornerRadius="8" Width="34" Height="34" Margin="0,0,10,0">
                             <TextBlock Text="{Binding Icon}" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
@@ -73,10 +73,10 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" HorizontalAlignment="Left" Background="#0A1221" BorderBrush="#23334D"
+                        <Border Grid.Column="0" HorizontalAlignment="Left" Background="{DynamicResource TagPillBgBrush}" BorderBrush="{DynamicResource TagPillBorderBrush}"
                                 BorderThickness="1" CornerRadius="4" Padding="7,2">
                             <TextBlock Text="{Binding TagText}" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="#7DD3FC" TextTrimming="CharacterEllipsis" />
+                                       Foreground="{DynamicResource TagPillFgBrush}" TextTrimming="CharacterEllipsis" />
                         </Border>
                         <TextBlock Grid.Column="1" Text="{Binding LaunchCueText}" FontSize="11" FontWeight="Bold"
                                    Foreground="{DynamicResource CopilotCyanBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
@@ -90,7 +90,7 @@
         <StackPanel MaxWidth="1360">
 
             <!-- HERO WELCOME BANNER -->
-            <Border CornerRadius="14" BorderBrush="#274060" BorderThickness="1" Padding="24,20" Margin="0,0,0,18">
+            <Border CornerRadius="14" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Padding="24,20" Margin="0,0,0,18">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                         <GradientStop Color="#101D35" Offset="0" />
@@ -107,14 +107,14 @@
 
                     <!-- Top Badges -->
                     <WrapPanel Grid.Row="0" Margin="0,0,0,10">
-                        <Border Background="#0C4A6E" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="11" Padding="10,3" Margin="0,0,8,4">
-                            <TextBlock x:Name="LblWelcomeBadge" Text="⚡ COPILOT+ PC • MICROSOFT FOUNDRY LOCAL" FontSize="10" FontWeight="Bold" Foreground="#BAE6FD" />
+                        <Border Background="{DynamicResource AccentBadgeBgBrush}" BorderBrush="{DynamicResource CopilotCyanBrush}" BorderThickness="1" CornerRadius="11" Padding="10,3" Margin="0,0,8,4">
+                            <TextBlock x:Name="LblWelcomeBadge" Text="⚡ COPILOT+ PC • MICROSOFT FOUNDRY LOCAL" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBadgeFgBrush}" />
                         </Border>
-                        <Border Background="#064E3B" BorderBrush="#10B981" BorderThickness="1" CornerRadius="11" Padding="10,3" Margin="0,0,8,4">
-                            <TextBlock x:Name="LblPrivacyBadge" Text="🔒 IA 100 % LOCALE SUR SILICIUM (NPU / GPU / CPU)" FontSize="10" FontWeight="Bold" Foreground="#34D399" />
+                        <Border Background="{DynamicResource SuccessBadgeBgBrush}" BorderBrush="{DynamicResource NpuGreenBrush}" BorderThickness="1" CornerRadius="11" Padding="10,3" Margin="0,0,8,4">
+                            <TextBlock x:Name="LblPrivacyBadge" Text="🔒 IA 100 % LOCALE SUR SILICIUM (NPU / GPU / CPU)" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource SuccessBadgeFgBrush}" />
                         </Border>
-                        <Border Background="#1E293B" BorderBrush="#475569" BorderThickness="1" CornerRadius="11" Padding="10,3" Margin="0,0,0,4">
-                            <TextBlock x:Name="LblScenarioCountBadge" Text="14 SCÉNARIOS DISPONIBLES" FontSize="10" FontWeight="Bold" Foreground="#CBD5E1" />
+                        <Border Background="{DynamicResource PillBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="11" Padding="10,3" Margin="0,0,0,4">
+                            <TextBlock x:Name="LblScenarioCountBadge" Text="14 SCÉNARIOS DISPONIBLES" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" />
                         </Border>
                     </WrapPanel>
 
@@ -122,10 +122,10 @@
                     <StackPanel Grid.Row="1" Margin="0,0,0,14">
                         <TextBlock x:Name="LblWelcomeTitle"
                                    Text="Bienvenue sur le Copilot+ PC Demo Hub"
-                                   FontSize="24" FontWeight="Bold" Foreground="White" />
+                                   FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" />
                         <TextBlock x:Name="LblWelcomeSubtitle"
                                    Text="Démontrez la valeur concrète de l'IA embarquée (NPU, GPU, CPU) en toute confidentialité. Choisissez un scénario métier, silicium ou gouvernance ci-dessous pour démarrer."
-                                   FontSize="13" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="19" />
+                                   FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="19" />
                     </StackPanel>
 
                     <!-- Filter Bar (Category Pills + Live Search) -->
@@ -143,16 +143,16 @@
                             <RadioButton x:Name="RadFilterGovernance" Style="{StaticResource WelcomeFilterPillStyle}" GroupName="WelcomeCat" Checked="CategoryFilter_Changed" Content="🛡️ Gouvernance" />
                         </WrapPanel>
 
-                        <Border Grid.Column="2" Background="#09101E" BorderBrush="#263B59" BorderThickness="1" CornerRadius="8" Padding="10,0" Height="32">
+                        <Border Grid.Column="2" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,0" Height="32">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="🔍" FontSize="11.5" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                <TextBlock Grid.Column="0" Text="🔍" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
                                 <Grid Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock x:Name="TxtWelcomeSearchPlaceholder" Text="Rechercher un scénario..." FontSize="11.5" Foreground="#64748B" IsHitTestVisible="False" VerticalAlignment="Center" />
-                                    <TextBox x:Name="TxtWelcomeSearch" Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="{DynamicResource CopilotCyanBrush}" FontSize="12" VerticalAlignment="Center" TextChanged="TxtWelcomeSearch_TextChanged" />
+                                    <TextBlock x:Name="TxtWelcomeSearchPlaceholder" Text="Rechercher un scénario..." FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" IsHitTestVisible="False" VerticalAlignment="Center" />
+                                    <TextBox x:Name="TxtWelcomeSearch" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextPrimaryBrush}" CaretBrush="{DynamicResource CopilotCyanBrush}" FontSize="12" VerticalAlignment="Center" TextChanged="TxtWelcomeSearch_TextChanged" />
                                 </Grid>
                             </Grid>
                         </Border>
@@ -164,7 +164,7 @@
             <StackPanel x:Name="SectionBusiness" Margin="0,0,0,14">
                 <StackPanel Orientation="Horizontal" Margin="2,0,0,10">
                     <TextBlock x:Name="LblSecBusinessTitle" Text="🏢 CAS D'USAGE MÉTIERS" FontSize="12.5" FontWeight="Black" Foreground="{DynamicResource CopilotCyanBrush}" VerticalAlignment="Center" />
-                    <TextBlock x:Name="LblSecBusinessSub" Text="• Assistants IA locaux ancrés sur vos données d'entreprise" FontSize="11.5" Foreground="#64748B" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="LblSecBusinessSub" Text="• Assistants IA locaux ancrés sur vos données d'entreprise" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
                 <ItemsControl x:Name="LstWelcomeBusiness" ItemTemplate="{StaticResource WelcomeDemoCardTemplate}">
                     <ItemsControl.ItemsPanel>
@@ -179,7 +179,7 @@
             <StackPanel x:Name="SectionSilicon" Margin="0,0,0,14">
                 <StackPanel Orientation="Horizontal" Margin="2,0,0,10">
                     <TextBlock x:Name="LblSecSiliconTitle" Text="⚡ DÉMONSTRATIONS SILICIUM &amp; MULTIMODAL" FontSize="12.5" FontWeight="Black" Foreground="{DynamicResource NpuGreenBrush}" VerticalAlignment="Center" />
-                    <TextBlock x:Name="LblSecSiliconSub" Text="• Performance énergétique NPU, vision, audio, OCR &amp; optimisation" FontSize="11.5" Foreground="#64748B" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="LblSecSiliconSub" Text="• Performance énergétique NPU, vision, audio, OCR &amp; optimisation" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
                 <ItemsControl x:Name="LstWelcomeSilicon" ItemTemplate="{StaticResource WelcomeDemoCardTemplate}">
                     <ItemsControl.ItemsPanel>
@@ -193,8 +193,8 @@
             <!-- SECTION 3: GOVERNANCE & IT CONTROL -->
             <StackPanel x:Name="SectionGovernance" Margin="0,0,0,8">
                 <StackPanel Orientation="Horizontal" Margin="2,0,0,10">
-                    <TextBlock x:Name="LblSecGovernanceTitle" Text="🛡️ GOUVERNANCE, AUDIT &amp; CONTRÔLE IT" FontSize="12.5" FontWeight="Black" Foreground="#A5B4FC" VerticalAlignment="Center" />
-                    <TextBlock x:Name="LblSecGovernanceSub" Text="• Télémétrie flotte, conformité DSI/RSSI &amp; isolation Microsoft MXC" FontSize="11.5" Foreground="#64748B" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="LblSecGovernanceTitle" Text="🛡️ GOUVERNANCE, AUDIT &amp; CONTRÔLE IT" FontSize="12.5" FontWeight="Black" Foreground="{DynamicResource CpuIndigoBrush}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="LblSecGovernanceSub" Text="• Télémétrie flotte, conformité DSI/RSSI &amp; isolation Microsoft MXC" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
                 <ItemsControl x:Name="LstWelcomeGovernance" ItemTemplate="{StaticResource WelcomeDemoCardTemplate}">
                     <ItemsControl.ItemsPanel>
@@ -208,10 +208,10 @@
             <!-- EMPTY FILTER MESSAGE -->
             <TextBlock x:Name="TxtWelcomeEmpty" Visibility="Collapsed"
                        Text="Aucun scénario ne correspond à votre recherche."
-                       FontSize="13" Foreground="#94A3B8" HorizontalAlignment="Center" Margin="0,24,0,24" />
+                       FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,24,0,24" />
 
             <!-- FOOTER TIP -->
-            <TextBlock x:Name="LblWelcomeFooterTip" Margin="2,6,0,0" FontSize="11" Foreground="#64748B"
+            <TextBlock x:Name="LblWelcomeFooterTip" Margin="2,6,0,0" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"
                        Text="💡 Astuce présentation : utilisez le bouton ☰ (ou Ctrl+K) à tout moment pour changer de scénario ou revenir sur cet écran d'accueil, et F11 pour passer en plein écran." />
         </StackPanel>
     </ScrollViewer>

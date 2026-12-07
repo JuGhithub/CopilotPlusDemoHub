@@ -73,9 +73,19 @@ public static class ThemeManager
                 SetBrush(res, "CatalogCardBgBrush", Color.FromRgb(0xFF, 0xFF, 0xFF));
                 SetBrush(res, "CatalogCardHoverBgBrush", Color.FromRgb(0xE0, 0xF2, 0xFE));
                 SetBrush(res, "CatalogCardBorderBrush", Color.FromRgb(0xCB, 0xD5, 0xE1));
-                SetBrush(res, "PillBgBrush", Color.FromRgb(0xF1, 0xF5, 0xF9));
+                SetBrush(res, "PillBgBrush", Color.FromRgb(0xFF, 0xFF, 0xFF));
                 SetBrush(res, "NavActiveBgBrush", Color.FromRgb(0xE0, 0xF2, 0xFE));
                 SetBrush(res, "NavHoverBgBrush", Color.FromRgb(0xF1, 0xF5, 0xF9));
+                SetBrush(res, "IconBadgeBgBrush", Color.FromRgb(0xE0, 0xF2, 0xFE));       // #E0F2FE Sky 100
+                SetBrush(res, "IconBadgeBorderBrush", Color.FromRgb(0xBA, 0xE6, 0xFD));   // #BAE6FD Sky 200
+                SetBrush(res, "TagPillBgBrush", Color.FromRgb(0xF0, 0xF9, 0xFF));         // #F0F9FF Sky 50
+                SetBrush(res, "TagPillBorderBrush", Color.FromRgb(0xBA, 0xE6, 0xFD));     // #BAE6FD Sky 200
+                SetBrush(res, "TagPillFgBrush", Color.FromRgb(0x03, 0x69, 0xA1));         // #0369A1 Sky 700
+                SetBrush(res, "AccentBadgeBgBrush", Color.FromRgb(0xE0, 0xF2, 0xFE));     // #E0F2FE Sky 100
+                SetBrush(res, "AccentBadgeFgBrush", Color.FromRgb(0x03, 0x69, 0xA1));     // #0369A1 Sky 700
+                SetBrush(res, "SuccessBadgeBgBrush", Color.FromRgb(0xDC, 0xFC, 0xE7));    // #DCFCE7 Green 100
+                SetBrush(res, "SuccessBadgeFgBrush", Color.FromRgb(0x04, 0x78, 0x57));    // #047857 Emerald 700
+                SetBrush(res, "SubtleSurfaceBrush", Color.FromRgb(0xF8, 0xFA, 0xFC));     // #F8FAFC Slate 50
             }
             else
             {
@@ -105,6 +115,16 @@ public static class ThemeManager
                 SetBrush(res, "PillBgBrush", Color.FromRgb(0x1E, 0x29, 0x3B));
                 SetBrush(res, "NavActiveBgBrush", Color.FromRgb(0x1E, 0x29, 0x3B));
                 SetBrush(res, "NavHoverBgBrush", Color.FromRgb(0x1A, 0x24, 0x3D));
+                SetBrush(res, "IconBadgeBgBrush", Color.FromRgb(0x16, 0x25, 0x40));
+                SetBrush(res, "IconBadgeBorderBrush", Color.FromRgb(0x2A, 0x3E, 0x5E));
+                SetBrush(res, "TagPillBgBrush", Color.FromRgb(0x0A, 0x12, 0x21));
+                SetBrush(res, "TagPillBorderBrush", Color.FromRgb(0x23, 0x33, 0x4D));
+                SetBrush(res, "TagPillFgBrush", Color.FromRgb(0x7D, 0xD3, 0xFC));
+                SetBrush(res, "AccentBadgeBgBrush", Color.FromRgb(0x0C, 0x4A, 0x6E));
+                SetBrush(res, "AccentBadgeFgBrush", Color.FromRgb(0xBA, 0xE6, 0xFD));
+                SetBrush(res, "SuccessBadgeBgBrush", Color.FromRgb(0x06, 0x4E, 0x3B));
+                SetBrush(res, "SuccessBadgeFgBrush", Color.FromRgb(0x34, 0xD3, 0x99));
+                SetBrush(res, "SubtleSurfaceBrush", Color.FromRgb(0x0F, 0x17, 0x2A));
             }
         }
 
