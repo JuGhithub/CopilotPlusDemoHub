@@ -82,7 +82,7 @@ public partial class MagicEraserStudioView : UserControl, IDisposable
                     RedirectStandardError = true,
                     CreateNoWindow = true,
                     StandardOutputEncoding = System.Text.Encoding.UTF8,
-                    StandardInputEncoding = System.Text.Encoding.UTF8
+                    StandardInputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false)
                 };
 
                 _daemonProcess = Process.Start(psi);

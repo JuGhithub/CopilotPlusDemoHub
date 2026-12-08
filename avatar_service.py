@@ -282,6 +282,10 @@ def main():
     args = parser.parse_args()
 
     sys.stdout.reconfigure(encoding="utf-8")
+    try:
+        sys.stdin.reconfigure(encoding="utf-8-sig")
+    except Exception:
+        pass
     script_dir = os.path.dirname(os.path.abspath(__file__))
 
     if args.action == "daemon":
@@ -307,7 +311,7 @@ def main():
             sys.exit(1)
 
         for line in sys.stdin:
-            line = line.strip()
+            line = line.lstrip("\ufeff").strip()
             if not line:
                 continue
             if line in ("quit", "exit"):

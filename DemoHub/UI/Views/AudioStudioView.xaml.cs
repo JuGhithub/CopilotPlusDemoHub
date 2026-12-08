@@ -297,7 +297,7 @@ public partial class AudioStudioView : UserControl, IDisposable
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 CreateNoWindow = true,
-                StandardInputEncoding = System.Text.Encoding.UTF8,
+                StandardInputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
                 StandardOutputEncoding = System.Text.Encoding.UTF8
             };
 

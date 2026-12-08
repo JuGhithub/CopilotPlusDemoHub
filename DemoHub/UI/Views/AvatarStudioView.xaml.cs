@@ -95,7 +95,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
                     RedirectStandardError = true,
                     CreateNoWindow = true,
                     StandardOutputEncoding = System.Text.Encoding.UTF8,
-                    StandardInputEncoding = System.Text.Encoding.UTF8
+                    StandardInputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false)
                 };
 
                 _daemonProcess = Process.Start(psi);
@@ -107,9 +107,20 @@ public partial class AvatarStudioView : UserControl, IDisposable
                     _daemonReader = _daemonProcess.StandardOutput;
                     _daemonDevice = targetDevice;
 
-                    // Wait for ready handshake (emitted right after GPU cached load; 1-step kernel warmup runs in bg)
-                    string? readyLine = _daemonReader.ReadLine();
-                    if (string.IsNullOrWhiteSpace(readyLine) || readyLine.Contains("\"error\""))
+                    // Wait for ready JSON handshake (skipping any non-JSON diagnostic lines)
+                    string? readyLine;
+                    bool isReady = false;
+                    while ((readyLine = _daemonReader.ReadLine()) != null)
+                    {
+                        string trimmed = readyLine.TrimStart();
+                        if (!trimmed.StartsWith("{")) continue;
+                        if (trimmed.Contains("\"ready\""))
+                        {
+                            isReady = true;
+                        }
+                        break;
+                    }
+                    if (!isReady)
                     {
                         KillDaemon();
                     }
@@ -444,10 +455,12 @@ public partial class AvatarStudioView : UserControl, IDisposable
                         _daemonWriter.WriteLine(JsonSerializer.Serialize(reqObj));
                         _daemonWriter.Flush();
 
-                        string? respLine = _daemonReader.ReadLine();
-                        if (!string.IsNullOrWhiteSpace(respLine))
+                        string? respLine;
+                        while ((respLine = _daemonReader.ReadLine()) != null)
                         {
-                            using var doc = JsonDocument.Parse(respLine);
+                            string trimmed = respLine.TrimStart();
+                            if (!trimmed.StartsWith("{")) continue;
+                            using var doc = JsonDocument.Parse(trimmed);
                             var root = doc.RootElement;
                             string type = root.TryGetProperty("type", out var tp) ? tp.GetString() ?? "" : "";
                             if (type == "complete")
