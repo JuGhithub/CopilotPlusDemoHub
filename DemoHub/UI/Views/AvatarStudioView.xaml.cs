@@ -35,6 +35,12 @@ public partial class AvatarStudioView : UserControl, IDisposable
     private readonly object _daemonLock = new();
     private volatile bool _isDisposed = false;
 
+    private Process? _webcamProcess;
+    private StreamWriter? _webcamWriter;
+    private readonly object _webcamLock = new();
+    private volatile bool _isWebcamActive = false;
+    private volatile bool _autoGenerateAfterCapture = false;
+
     private static string FindRootFile(string relativePath)
     {
         string direct = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, relativePath);
@@ -183,7 +189,11 @@ public partial class AvatarStudioView : UserControl, IDisposable
         ApplyLocalization(_localizer);
 
         Loaded += (s, e) => WarmupDaemonAsync();
-        Unloaded += (s, e) => KillDaemon();
+        Unloaded += (s, e) =>
+        {
+            StopWebcam(restorePreviousImage: false);
+            KillDaemon();
+        };
     }
 
     private void LoadSourceImage(string filePath)
@@ -234,6 +244,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
                 f.EndsWith(".webp", StringComparison.OrdinalIgnoreCase));
             if (!string.IsNullOrEmpty(img))
             {
+                StopWebcam(restorePreviousImage: false);
                 LoadSourceImage(img);
                 if (RadGenderAuto != null) RadGenderAuto.IsChecked = true;
             }
@@ -242,6 +253,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
 
     private void BtnImportImage_Click(object sender, RoutedEventArgs e)
     {
+        StopWebcam(restorePreviousImage: true);
         var ofd = new OpenFileDialog
         {
             Title = _localizer.Get("Avatar_ImportDialogTitle"),
@@ -257,6 +269,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
 
     private void BtnSampleMan_Click(object sender, RoutedEventArgs e)
     {
+        StopWebcam(restorePreviousImage: false);
         string sample = FindRootFile(System.IO.Path.Combine("Data", "Images", "portrait_homme.jpg"));
         LoadSourceImage(sample);
         if (RadGenderMale != null) RadGenderMale.IsChecked = true;
@@ -264,6 +277,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
 
     private void BtnSampleWoman_Click(object sender, RoutedEventArgs e)
     {
+        StopWebcam(restorePreviousImage: false);
         string sample = FindRootFile(System.IO.Path.Combine("Data", "Images", "portrait_femme.jpg"));
         LoadSourceImage(sample);
         if (RadGenderFemale != null) RadGenderFemale.IsChecked = true;
@@ -271,12 +285,246 @@ public partial class AvatarStudioView : UserControl, IDisposable
 
     private void BtnWebcam_Click(object sender, RoutedEventArgs e)
     {
-        MessageBox.Show(
-            _localizer.Get("Avatar_WebcamNotice"),
-            _localizer.Get("Avatar_WebcamTitle"),
-            MessageBoxButton.OK,
-            MessageBoxImage.Information
-        );
+        if (_isWebcamActive)
+        {
+            StopWebcam(restorePreviousImage: true);
+            return;
+        }
+        StartWebcamStream();
+    }
+
+    private void StartWebcamStream()
+    {
+        StopWebcam(restorePreviousImage: false);
+        _isWebcamActive = true;
+        _autoGenerateAfterCapture = false;
+
+        bool isEn = _localizer?.CurrentLanguage == "en";
+        BtnWebcam.Content = isEn ? "⏹ Stop Camera" : "⏹ Arrêter Caméra";
+        LblSourceInfo.Text = isEn ? "Connecting to webcam..." : "Connexion à la webcam...";
+        BadgeWebcamLive.Visibility = Visibility.Visible;
+        OverlayWebcamControls.Visibility = Visibility.Visible;
+
+        string scriptPath = FindRootFile("avatar_service.py");
+        string workingDir = System.IO.Path.GetDirectoryName(scriptPath) ?? AppDomain.CurrentDomain.BaseDirectory;
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = PythonPathHelper.GetPythonExe(),
+                    Arguments = $"\"{scriptPath}\" --action webcam_stream",
+                    WorkingDirectory = workingDir,
+                    UseShellExecute = false,
+                    RedirectStandardInput = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true,
+                    StandardOutputEncoding = System.Text.Encoding.UTF8,
+                    StandardInputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false)
+                };
+
+                Process? proc = Process.Start(psi);
+                if (proc == null)
+                {
+                    Dispatcher.BeginInvoke(() => StopWebcam(restorePreviousImage: true));
+                    return;
+                }
+
+                lock (_webcamLock)
+                {
+                    _webcamProcess = proc;
+                    _webcamWriter = proc.StandardInput;
+                }
+
+                proc.ErrorDataReceived += (_, _) => { };
+                proc.BeginErrorReadLine();
+
+                string? line;
+                while ((line = proc.StandardOutput.ReadLine()) != null)
+                {
+                    if (!_isWebcamActive) break;
+                    string trimmed = line.TrimStart();
+                    if (!trimmed.StartsWith("{")) continue;
+
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(trimmed);
+                        var root = doc.RootElement;
+                        string type = root.TryGetProperty("type", out var tp) ? tp.GetString() ?? "" : "";
+
+                        if (type == "webcam_ready")
+                        {
+                            int w = root.TryGetProperty("width", out var wp) ? wp.GetInt32() : 0;
+                            int h = root.TryGetProperty("height", out var hp) ? hp.GetInt32() : 0;
+                            Dispatcher.BeginInvoke(() =>
+                            {
+                                LblSourceInfo.Text = isEn
+                                    ? $"Live webcam ({w} × {h}) • Smile and click Capture!"
+                                    : $"Webcam en direct ({w} × {h}) • Souriez et cliquez sur Capturer !";
+                            });
+                        }
+                        else if (type == "frame")
+                        {
+                            string b64 = root.GetProperty("jpeg_b64").GetString() ?? "";
+                            if (string.IsNullOrEmpty(b64)) continue;
+                            byte[] bytes = Convert.FromBase64String(b64);
+                            var bmp = new BitmapImage();
+                            using (var ms = new MemoryStream(bytes))
+                            {
+                                bmp.BeginInit();
+                                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                                bmp.StreamSource = ms;
+                                bmp.EndInit();
+                            }
+                            bmp.Freeze();
+                            Dispatcher.BeginInvoke(() =>
+                            {
+                                if (_isWebcamActive)
+                                {
+                                    ImgSource.Source = bmp;
+                                    TxtSourcePlaceholder.Visibility = Visibility.Collapsed;
+                                }
+                            });
+                        }
+                        else if (type == "captured")
+                        {
+                            string capturedPath = root.GetProperty("path").GetString() ?? "";
+                            bool triggerPixar = _autoGenerateAfterCapture;
+                            Dispatcher.BeginInvoke(async () =>
+                            {
+                                StopWebcam(restorePreviousImage: false);
+                                if (!string.IsNullOrEmpty(capturedPath) && File.Exists(capturedPath))
+                                {
+                                    LoadSourceImage(capturedPath);
+                                    if (RadGenderAuto != null) RadGenderAuto.IsChecked = true;
+                                    if (triggerPixar)
+                                    {
+                                        _currentSeed = 42;
+                                        await RunGenerationAsync(_currentSeed);
+                                    }
+                                }
+                            });
+                            break;
+                        }
+                        else if (type == "error")
+                        {
+                            string msg = root.TryGetProperty("message", out var mp) ? mp.GetString() ?? "" : "";
+                            Dispatcher.BeginInvoke(() =>
+                            {
+                                StopWebcam(restorePreviousImage: true);
+                                string fallbackText = isEn
+                                    ? $"{msg}\n\nYou can still import a photo via 'Import Photo' or drag & drop."
+                                    : $"{msg}\n\nVous pouvez toujours importer une photo via « Importer une Photo » ou par glisser-déposer.";
+                                MessageBox.Show(fallbackText, _localizer?.Get("Avatar_WebcamTitle") ?? "Webcam", MessageBoxButton.OK, MessageBoxImage.Information);
+                            });
+                            break;
+                        }
+                    }
+                    catch { }
+                }
+            }
+            catch (Exception ex)
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    StopWebcam(restorePreviousImage: true);
+                    MessageBox.Show($"Erreur webcam : {ex.Message}", _localizer?.Get("Avatar_WebcamTitle") ?? "Webcam", MessageBoxButton.OK, MessageBoxImage.Warning);
+                });
+            }
+            finally
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (_isWebcamActive) StopWebcam(restorePreviousImage: true);
+                });
+            }
+        });
+    }
+
+    private void RequestWebcamCapture(bool autoRunPixar)
+    {
+        if (!_isWebcamActive) return;
+        _autoGenerateAfterCapture = autoRunPixar;
+        string outDir = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Images", "outputs");
+        Directory.CreateDirectory(outDir);
+        string capPath = System.IO.Path.Combine(outDir, $"webcam_portrait_{DateTime.Now:yyyyMMdd_HHmmss}.jpg");
+
+        lock (_webcamLock)
+        {
+            try
+            {
+                if (_webcamWriter != null && _webcamProcess != null && !_webcamProcess.HasExited)
+                {
+                    _webcamWriter.WriteLine($"capture:{capPath}");
+                    _webcamWriter.Flush();
+                }
+            }
+            catch
+            {
+                StopWebcam(restorePreviousImage: true);
+            }
+        }
+    }
+
+    private void BtnWebcamSnap_Click(object sender, RoutedEventArgs e)
+    {
+        RequestWebcamCapture(autoRunPixar: false);
+    }
+
+    private void BtnWebcamSnapAndPixar_Click(object sender, RoutedEventArgs e)
+    {
+        RequestWebcamCapture(autoRunPixar: true);
+    }
+
+    private void BtnWebcamCancel_Click(object sender, RoutedEventArgs e)
+    {
+        StopWebcam(restorePreviousImage: true);
+    }
+
+    private void StopWebcam(bool restorePreviousImage)
+    {
+        bool wasActive = _isWebcamActive;
+        _isWebcamActive = false;
+
+        lock (_webcamLock)
+        {
+            try
+            {
+                if (_webcamWriter != null)
+                {
+                    _webcamWriter.WriteLine("quit");
+                    _webcamWriter.Flush();
+                }
+                if (_webcamProcess != null && !_webcamProcess.HasExited)
+                {
+                    if (!_webcamProcess.WaitForExit(350))
+                    {
+                        _webcamProcess.Kill(entireProcessTree: true);
+                    }
+                    _webcamProcess.Dispose();
+                }
+            }
+            catch { }
+            finally
+            {
+                _webcamProcess = null;
+                _webcamWriter = null;
+            }
+        }
+
+        if (Dispatcher.CheckAccess())
+        {
+            if (BadgeWebcamLive != null) BadgeWebcamLive.Visibility = Visibility.Collapsed;
+            if (OverlayWebcamControls != null) OverlayWebcamControls.Visibility = Visibility.Collapsed;
+            if (BtnWebcam != null && _localizer != null) BtnWebcam.Content = _localizer.Get("Avatar_BtnWebcam");
+            if (wasActive && restorePreviousImage && !string.IsNullOrEmpty(_currentSourcePath) && File.Exists(_currentSourcePath))
+            {
+                LoadSourceImage(_currentSourcePath);
+            }
+        }
     }
 
     private void SliderStrength_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -383,6 +631,11 @@ public partial class AvatarStudioView : UserControl, IDisposable
 
     private async void BtnGenerateAvatar_Click(object sender, RoutedEventArgs e)
     {
+        if (_isWebcamActive)
+        {
+            RequestWebcamCapture(autoRunPixar: true);
+            return;
+        }
         _currentSeed = 42;
         await RunGenerationAsync(_currentSeed);
     }
@@ -762,6 +1015,11 @@ public partial class AvatarStudioView : UserControl, IDisposable
         if (BtnDocHelp != null) BtnDocHelp.ToolTip = isEn
             ? "Demo Guide, Pitch & Architecture (FR / EN)"
             : "Guide de démonstration, pitch & architecture (FR / EN)";
+        if (TxtWebcamLive != null) TxtWebcamLive.Text = isEn ? "● LIVE WEBCAM" : "● WEBCAM EN DIRECT";
+        if (BtnWebcamSnap != null) BtnWebcamSnap.Content = isEn ? "📸 Capture" : "📸 Capturer";
+        if (BtnWebcamSnapAndPixar != null) BtnWebcamSnapAndPixar.Content = isEn ? "✨ Capture & Pixar 3D" : "✨ Capturer & Pixar 3D";
+        if (BtnWebcamCancel != null) BtnWebcamCancel.Content = isEn ? "✕ Cancel" : "✕ Annuler";
+        if (_isWebcamActive && BtnWebcam != null) BtnWebcam.Content = isEn ? "⏹ Stop Camera" : "⏹ Arrêter Caméra";
 
         UpdateDeviceUi();
     }
@@ -769,6 +1027,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
     public void Dispose()
     {
         _isDisposed = true;
+        StopWebcam(restorePreviousImage: false);
         KillDaemon();
         try
         {

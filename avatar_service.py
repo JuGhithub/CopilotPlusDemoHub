@@ -1,4 +1,5 @@
 import argparse
+import base64
 import json
 import os
 import sys
@@ -6,12 +7,15 @@ import threading
 import time
 import numpy as np
 from PIL import Image
-try:
-    import openvino as ov
-    import openvino_genai as ovg
-except ImportError:
-    ov = None
-    ovg = None
+ov = None
+ovg = None
+if "webcam_stream" not in sys.argv:
+    try:
+        import openvino as ov
+        import openvino_genai as ovg
+    except ImportError:
+        ov = None
+        ovg = None
 
 LORA_ALPHA = 0.90
 
@@ -266,9 +270,129 @@ def generate_pixar_avatar(
     }
 
 
+def run_webcam_stream():
+    """Stream live mirrored webcam frames as base64 JPEGs and capture full-res photo on demand."""
+    try:
+        import cv2
+    except ImportError:
+        print(json.dumps({"type": "error", "message": "OpenCV (cv2) non installé."}, ensure_ascii=False), flush=True)
+        sys.exit(1)
+
+    cap = None
+    first_frame = None
+    backends = []
+    if hasattr(cv2, "CAP_MSMF"):
+        backends.append(cv2.CAP_MSMF)
+    if hasattr(cv2, "CAP_DSHOW"):
+        backends.append(cv2.CAP_DSHOW)
+    backends.append(cv2.CAP_ANY)
+
+    for idx in (0, 1):
+        for api in backends:
+            try:
+                c = cv2.VideoCapture(idx, api)
+                if not c or not c.isOpened():
+                    if c:
+                        c.release()
+                    continue
+                c.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+                c.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+                ok = False
+                frm = None
+                for _ in range(5):
+                    ok, frm = c.read()
+                    if ok and frm is not None and frm.size > 0:
+                        break
+                    time.sleep(0.05)
+                if ok and frm is not None and frm.size > 0:
+                    cap = c
+                    first_frame = frm
+                    break
+                c.release()
+            except Exception:
+                pass
+        if cap is not None:
+            break
+
+    if cap is None or first_frame is None:
+        print(
+            json.dumps(
+                {
+                    "type": "error",
+                    "message": "Aucune webcam détectée ou caméra déjà utilisée par une autre application.",
+                },
+                ensure_ascii=False,
+            ),
+            flush=True,
+        )
+        sys.exit(1)
+
+    stop_evt = threading.Event()
+    capture_state = {"path": None}
+    state_lock = threading.Lock()
+
+    def _stdin_reader():
+        try:
+            for raw in sys.stdin:
+                cmd = raw.lstrip("\ufeff").strip()
+                if not cmd:
+                    continue
+                if cmd in ("quit", "exit", "stop"):
+                    stop_evt.set()
+                    break
+                if cmd.startswith("capture:"):
+                    out_p = cmd[len("capture:"):].strip()
+                    with state_lock:
+                        capture_state["path"] = out_p
+                    break
+        except Exception:
+            stop_evt.set()
+
+    threading.Thread(target=_stdin_reader, daemon=True).start()
+
+    h, w = first_frame.shape[:2]
+    print(json.dumps({"type": "webcam_ready", "width": int(w), "height": int(h)}, ensure_ascii=False), flush=True)
+
+    last_frame = cv2.flip(first_frame, 1)
+    try:
+        while not stop_evt.is_set():
+            ok, frame = cap.read()
+            if ok and frame is not None and frame.size > 0:
+                last_frame = cv2.flip(frame, 1)
+
+            with state_lock:
+                cap_path = capture_state["path"]
+
+            if cap_path:
+                out_abs = os.path.abspath(cap_path)
+                os.makedirs(os.path.dirname(out_abs), exist_ok=True)
+                cv2.imwrite(out_abs, last_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
+                print(json.dumps({"type": "captured", "path": out_abs}, ensure_ascii=False), flush=True)
+                break
+
+            # Preview frame resized to max 640px for silky-smooth WPF rendering
+            ph, pw = last_frame.shape[:2]
+            if pw > 640:
+                scale = 640.0 / pw
+                prev = cv2.resize(last_frame, (640, int(ph * scale)), interpolation=cv2.INTER_AREA)
+            else:
+                prev = last_frame
+            ok_enc, buf = cv2.imencode(".jpg", prev, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
+            if ok_enc:
+                b64 = base64.b64encode(buf.tobytes()).decode("ascii")
+                print(json.dumps({"type": "frame", "jpeg_b64": b64}), flush=True)
+
+            time.sleep(0.055)
+    finally:
+        try:
+            cap.release()
+        except Exception:
+            pass
+
+
 def main():
     parser = argparse.ArgumentParser(description="Copilot+ AI Pixar 3D Avatar Stylization Service (OpenVINO)")
-    parser.add_argument("--action", default="generate", choices=["generate", "daemon"], help="Action mode")
+    parser.add_argument("--action", default="generate", choices=["generate", "daemon", "webcam_stream"], help="Action mode")
     parser.add_argument("--image", default="", help="Input portrait image path")
     parser.add_argument("--output", default="", help="Output image destination path")
     parser.add_argument("--style", default="pixar", help="Style preset (Pixar 3D signature mode)")
@@ -287,6 +411,10 @@ def main():
     except Exception:
         pass
     script_dir = os.path.dirname(os.path.abspath(__file__))
+
+    if args.action == "webcam_stream":
+        run_webcam_stream()
+        return
 
     if args.action == "daemon":
         try:

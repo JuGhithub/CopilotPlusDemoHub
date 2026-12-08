@@ -132,10 +132,14 @@
                             </StackPanel>
 
                             <!-- Pixar 3D Intensity Slider (Strength 40% to 70%, default 55%) -->
-                            <StackPanel Grid.Column="4" VerticalAlignment="Center" MaxWidth="250" HorizontalAlignment="Right">
+                            <StackPanel Grid.Column="4" VerticalAlignment="Center" Width="230" HorizontalAlignment="Right">
                                 <Grid Margin="0,0,0,2">
-                                    <TextBlock x:Name="LblAvatarIntensityLabel" Text="INTENSITÉ PIXAR 3D :" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" ToolTip="55% = Équilibre idéal entre ressemblance photo et style Pixar 3D prononcé" />
-                                    <TextBlock x:Name="LblStrengthVal" Text="55%" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource CopilotCyanBrush}" HorizontalAlignment="Right" />
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" x:Name="LblAvatarIntensityLabel" Text="INTENSITÉ PIXAR 3D :" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="55% = Équilibre idéal entre ressemblance photo et style Pixar 3D prononcé" />
+                                    <TextBlock Grid.Column="1" x:Name="LblStrengthVal" Text="55%" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource CopilotCyanBrush}" Margin="8,0,0,0" />
                                 </Grid>
                                 <Slider x:Name="SliderStrength" Minimum="0.40" Maximum="0.70" Value="0.55" SmallChange="0.05" LargeChange="0.05"
                                         TickFrequency="0.05" IsSnapToTickEnabled="True"
@@ -194,6 +198,30 @@
                                     <TextBlock x:Name="TxtSourcePlaceholder" Text="Glissez-déposez une photo ici&#x0a;ou cliquez sur Importer"
                                                Foreground="{DynamicResource TextMutedBrush}" FontSize="12" TextAlignment="Center"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+
+                                    <!-- Live Webcam Badge -->
+                                    <Border x:Name="BadgeWebcamLive" Background="#CCDC2626" CornerRadius="12" Padding="10,4"
+                                            HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" Visibility="Collapsed">
+                                        <TextBlock x:Name="TxtWebcamLive" Text="● WEBCAM EN DIRECT" FontSize="10.5" FontWeight="Bold" Foreground="White" />
+                                    </Border>
+
+                                    <!-- Live Webcam Capture Controls Overlay -->
+                                    <Border x:Name="OverlayWebcamControls" Background="#CC0B1220" CornerRadius="10" Padding="10,8"
+                                            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12" Visibility="Collapsed">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button x:Name="BtnWebcamSnap" Content="📸 Capturer"
+                                                    Style="{StaticResource ModernButtonStyle}" Background="#1E293B" Foreground="White"
+                                                    BorderBrush="#334155" BorderThickness="1" Height="32" Padding="12,0" Margin="0,0,8,0"
+                                                    FontSize="11.5" FontWeight="SemiBold" Click="BtnWebcamSnap_Click" />
+                                            <Button x:Name="BtnWebcamSnapAndPixar" Content="✨ Capturer &amp; Pixar 3D"
+                                                    Style="{StaticResource ModernButtonStyle}" Background="{DynamicResource CopilotBlueBrush}" Foreground="White"
+                                                    Height="32" Padding="14,0" Margin="0,0,8,0"
+                                                    FontSize="11.5" FontWeight="Bold" Click="BtnWebcamSnapAndPixar_Click" />
+                                            <Button x:Name="BtnWebcamCancel" Content="✕ Annuler"
+                                                    Style="{StaticResource ModernButtonStyle}" Background="#334155" Foreground="#E2E8F0"
+                                                    Height="32" Padding="10,0" FontSize="11.5" Click="BtnWebcamCancel_Click" />
+                                        </StackPanel>
+                                    </Border>
                                 </Grid>
                             </Border>
 
