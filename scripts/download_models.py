@@ -120,7 +120,7 @@ def verify_models_integrity():
         ("Gomme YOLOv8n-Seg Poids BIN", os.path.join(MODELS_DIR, "yolov8n-seg_openvino_model", "yolov8n-seg.bin"), 5 * 1024 * 1024),
         ("Gomme YOLOv8n-Seg ONNX DirectML", os.path.join(MODELS_DIR, "yolov8n-seg.onnx"), 5 * 1024 * 1024),
         ("Gomme Big-LaMa FFC Inpainting ONNX", os.path.join(MODELS_DIR, "inpainting", "lama_fp32.onnx"), 150 * 1024 * 1024),
-        ("Avatar LoRA Pixar 3D Safetensors", os.path.join(MODELS_DIR, "loras", "pixar_3d_sd15.safetensors"), 25 * 1024 * 1024),
+        ("Avatar LoRA Cartoon 3D Safetensors", os.path.join(MODELS_DIR, "loras", "cartoon_3d_sd15.safetensors"), 25 * 1024 * 1024),
         ("OCR PP-OCRv4 Détection ONNX", os.path.join(MODELS_DIR, "ocr", "ch_PP-OCRv4_det_infer.onnx"), 1 * 1024 * 1024),
         ("OCR PP-OCRv4 Reconnaissance ONNX", os.path.join(MODELS_DIR, "ocr", "ch_PP-OCRv4_rec_infer.onnx"), 5 * 1024 * 1024),
         ("Whisper Tiny OpenVINO Encoder XML", os.path.join(MODELS_DIR, "whisper-tiny-fp16-ov", "openvino_encoder_model.xml"), 50 * 1024),
@@ -420,28 +420,28 @@ def download_biglama_inpainting(force=False):
         return False
 
 
-def download_pixar_lora(force=False):
-    log_step("Adaptateur LoRA Studio Avatar Pixar 3D (SD 1.5 Safetensors • OpenVINO GPU)")
+def download_cartoon_lora(force=False):
+    log_step("Adaptateur LoRA Studio Avatar Cartoon 3D (SD 1.5 Safetensors • OpenVINO GPU)")
     target_dir = os.path.join(MODELS_DIR, "loras")
     os.makedirs(target_dir, exist_ok=True)
-    target = os.path.join(target_dir, "pixar_3d_sd15.safetensors")
+    target = os.path.join(target_dir, "cartoon_3d_sd15.safetensors")
 
     if not force and os.path.exists(target) and os.path.getsize(target) > 25 * 1024 * 1024:
-        log_ok(f"LoRA Pixar 3D déjà présent ({os.path.getsize(target) / (1024 * 1024):.1f} Mo)")
+        log_ok(f"LoRA Cartoon 3D déjà présent ({os.path.getsize(target) / (1024 * 1024):.1f} Mo)")
         return True
 
     url = "https://huggingface.co/imagepipeline/3D-rendering-style-LoRa-SD1.5/resolve/main/26fda765-cf54-443a-86e8-c4ee1237a1c9.safetensors"
     try:
         import urllib.request
-        log_info("Téléchargement du LoRA Pixar 3D (~36 Mo, style Disney/Pixar haute fidélité)...")
+        log_info("Téléchargement du LoRA Cartoon 3D (~36 Mo, style animation 3D haute fidélité)...")
         urllib.request.urlretrieve(url, target)
         if os.path.exists(target) and os.path.getsize(target) > 25 * 1024 * 1024:
-            log_ok(f"LoRA Pixar 3D téléchargé ({os.path.getsize(target) / (1024 * 1024):.1f} Mo).")
+            log_ok(f"LoRA Cartoon 3D téléchargé ({os.path.getsize(target) / (1024 * 1024):.1f} Mo).")
             return True
-        log_err("Fichier LoRA Pixar 3D incomplet après téléchargement.")
+        log_err("Fichier LoRA Cartoon 3D incomplet après téléchargement.")
         return False
     except Exception as e:
-        log_err(f"Échec du téléchargement LoRA Pixar 3D : {e}")
+        log_err(f"Échec du téléchargement LoRA Cartoon 3D : {e}")
         return False
 
 
@@ -503,7 +503,7 @@ def main():
 
     if not args.skip_diffusion:
         results["Avatar LCM DreamShaper"] = download_lcm_diffusion(force=args.force)
-        results["Avatar LoRA Pixar 3D"] = download_pixar_lora(force=args.force)
+        results["Avatar LoRA Cartoon 3D"] = download_cartoon_lora(force=args.force)
 
     # Optionnel : ne bloque jamais l'installation
     optimize_with_olive(force=args.force)

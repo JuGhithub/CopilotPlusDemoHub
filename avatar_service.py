@@ -21,7 +21,7 @@ LORA_ALPHA = 0.90
 
 
 def analyze_subject(image_path: str, raw_img: Image.Image, requested_gender: str = "auto"):
-    """Detect subject gender (when auto) and light facial stubble so Pixar 3D preserves authentic likeness."""
+    """Detect subject gender (when auto) and light facial stubble so Cartoon 3D preserves authentic likeness."""
     name_lower = os.path.basename(image_path).lower()
     gender = requested_gender if requested_gender in ("male", "female") else None
     if gender is None:
@@ -57,19 +57,19 @@ def analyze_subject(image_path: str, raw_img: Image.Image, requested_gender: str
     return gender, has_stubble
 
 
-def build_pixar_prompt(gender: str, has_stubble: bool) -> str:
-    """Build universal, attribute-neutral Pixar 3D portrait prompt preserving original hair, clothes and identity."""
+def build_cartoon_prompt(gender: str, has_stubble: bool) -> str:
+    """Build universal, attribute-neutral Cartoon 3D portrait prompt preserving original hair, clothes and identity."""
     if gender == "female":
         return (
-            "pixar 3d animated movie character portrait of a friendly smiling woman, "
-            "disney pixar 3d render, big expressive eyes, smooth 3d stylized skin, "
+            "stylized 3d cartoon animated movie character portrait of a friendly smiling woman, "
+            "3d animation studio feature film render, big expressive glossy eyes, smooth 3d stylized skin, "
             "sculpted 3d hair, preserving natural hair color, exact same outfit and background, "
             "soft cinematic studio lighting, high quality 3d animation"
         )
     stubble_clause = "natural light stubble, " if has_stubble else ""
     return (
-        "pixar 3d animated movie character portrait of a friendly smiling man, "
-        "disney pixar 3d render, big expressive eyes, smooth 3d stylized skin, "
+        "stylized 3d cartoon animated movie character portrait of a friendly smiling man, "
+        "3d animation studio feature film render, big expressive glossy eyes, smooth 3d stylized skin, "
         f"sculpted 3d hair, preserving natural hair color, {stubble_clause}"
         "exact same outfit and background, soft cinematic studio lighting, high quality 3d animation"
     )
@@ -88,12 +88,13 @@ def find_model_dir(base_dir: str, model_name: str = "lcm_dreamshaper_static"):
     return None
 
 
-def find_pixar_lora(base_dir: str):
+def find_cartoon_lora(base_dir: str):
     cur = base_dir
     for _ in range(7):
-        cand = os.path.abspath(os.path.join(cur, "models", "loras", "pixar_3d_sd15.safetensors"))
-        if os.path.isfile(cand):
-            return cand
+        for fname in ("cartoon_3d_sd15.safetensors", "pixar_3d_sd15.safetensors"):
+            cand = os.path.abspath(os.path.join(cur, "models", "loras", fname))
+            if os.path.isfile(cand):
+                return cand
         parent = os.path.dirname(cur)
         if parent == cur:
             break
@@ -114,7 +115,7 @@ _PIPE_LOCK = threading.Lock()
 
 
 def load_pipeline(script_dir: str, requested_device: str = "GPU", explicit_model_dir: str = None):
-    """Load and cache OpenVINO Image2ImagePipeline with Pixar 3D LoRA adapter."""
+    """Load and cache OpenVINO Image2ImagePipeline with Cartoon 3D LoRA adapter."""
     if ovg is None or ov is None:
         is_arm = (
             os.environ.get("PROCESSOR_ARCHITECTURE") == "ARM64"
@@ -127,7 +128,7 @@ def load_pipeline(script_dir: str, requested_device: str = "GPU", explicit_model
         )
         raise RuntimeError(err_msg)
 
-    lora_path = find_pixar_lora(script_dir)
+    lora_path = find_cartoon_lora(script_dir)
     # LoRA dynamique OpenVINO GenAI tourne optimalement sur GPU Intel Arc (~0.87s) ou CPU (NPU ne supporte pas les graphes LoRA dynamiques INT8)
     dev_req = (requested_device or "GPU").upper()
     if dev_req == "NPU" and lora_path:
@@ -170,7 +171,7 @@ def load_pipeline(script_dir: str, requested_device: str = "GPU", explicit_model
                 last_err = e
                 continue
 
-        raise RuntimeError(f"Échec de chargement du pipeline Pixar 3D : {last_err}")
+        raise RuntimeError(f"Échec de chargement du pipeline Cartoon 3D : {last_err}")
 
 
 def warmup_pipeline(pipe):
@@ -179,7 +180,7 @@ def warmup_pipeline(pipe):
         try:
             dummy = np.full((1, 512, 512, 3), 128, dtype=np.uint8)
             _ = pipe.generate(
-                prompt="pixar 3d portrait",
+                prompt="3d cartoon portrait",
                 image=ov.Tensor(dummy),
                 strength=0.2,
                 num_inference_steps=2,
@@ -190,7 +191,7 @@ def warmup_pipeline(pipe):
             pass
 
 
-def generate_pixar_avatar(
+def generate_cartoon_avatar(
     script_dir: str,
     image_path: str,
     output_path: str,
@@ -216,19 +217,19 @@ def generate_pixar_avatar(
     input_tensor = ov.Tensor(np.array(resized_img)[None])
 
     if emit_progress:
-        print(json.dumps({"type": "loading", "device": device, "model": "LCM + LoRA Pixar 3D"}), flush=True)
+        print(json.dumps({"type": "loading", "device": device, "model": "LCM + LoRA Cartoon 3D"}), flush=True)
 
     pipe, eff_device, has_lora, load_ms = load_pipeline(script_dir, device, explicit_model_dir)
 
     effective_gender, has_stubble = analyze_subject(inp_img_path, raw_img, gender)
-    prompt = build_pixar_prompt(effective_gender, has_stubble)
+    prompt = build_cartoon_prompt(effective_gender, has_stubble)
 
     if emit_progress:
         print(
             json.dumps(
                 {
                     "type": "generating",
-                    "style": "pixar",
+                    "style": "cartoon",
                     "gender": effective_gender,
                     "device": eff_device,
                     "load_time_ms": load_ms,
@@ -259,8 +260,8 @@ def generate_pixar_avatar(
         "type": "complete",
         "output": out_img_path,
         "device": eff_device,
-        "style": "pixar",
-        "model": "LCM DreamShaper + LoRA Pixar 3D" if has_lora else "LCM DreamShaper",
+        "style": "cartoon",
+        "model": "LCM DreamShaper + LoRA Cartoon 3D" if has_lora else "LCM DreamShaper",
         "gender": effective_gender,
         "load_time_ms": load_ms,
         "infer_time_ms": infer_ms,
@@ -391,14 +392,14 @@ def run_webcam_stream():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Copilot+ AI Pixar 3D Avatar Stylization Service (OpenVINO)")
+    parser = argparse.ArgumentParser(description="Copilot+ AI Cartoon 3D Avatar Stylization Service (OpenVINO)")
     parser.add_argument("--action", default="generate", choices=["generate", "daemon", "webcam_stream"], help="Action mode")
     parser.add_argument("--image", default="", help="Input portrait image path")
     parser.add_argument("--output", default="", help="Output image destination path")
-    parser.add_argument("--style", default="pixar", help="Style preset (Pixar 3D signature mode)")
+    parser.add_argument("--style", default="cartoon", help="Style preset (Cartoon 3D signature mode)")
     parser.add_argument("--gender", default="auto", choices=["auto", "male", "female"], help="Subject gender guidance")
-    parser.add_argument("--strength", type=float, default=0.55, help="Pixar 3D transformation strength (0.40 to 0.70)")
-    parser.add_argument("--steps", type=int, default=6, help="Inference steps (default: 6 for crisp Pixar 3D)")
+    parser.add_argument("--strength", type=float, default=0.55, help="Cartoon 3D transformation strength (0.40 to 0.70)")
+    parser.add_argument("--steps", type=int, default=6, help="Inference steps (default: 6 for crisp Cartoon 3D)")
     parser.add_argument("--guidance", type=float, default=1.8, help="Guidance scale (default: 1.8)")
     parser.add_argument("--seed", type=int, default=42, help="Random seed for variations")
     parser.add_argument("--device", default="GPU", choices=["NPU", "GPU", "CPU"], help="Target compute silicon")
@@ -446,7 +447,7 @@ def main():
                 break
             try:
                 req = json.loads(line)
-                res = generate_pixar_avatar(
+                res = generate_cartoon_avatar(
                     script_dir=script_dir,
                     image_path=req.get("image", ""),
                     output_path=req.get("output", ""),
@@ -469,7 +470,7 @@ def main():
         sys.exit(1)
 
     try:
-        res = generate_pixar_avatar(
+        res = generate_cartoon_avatar(
             script_dir=script_dir,
             image_path=args.image,
             output_path=args.output,

@@ -20,10 +20,10 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0">
-                        <TextBlock x:Name="LblAvatarTitle" Text="🎬 STUDIO AVATAR IA : FILTRE PIXAR 3D"
+                        <TextBlock x:Name="LblAvatarTitle" Text="🎬 STUDIO AVATAR IA : FILTRE CARTOON 3D"
                                    FontSize="20" FontWeight="Bold"
                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                        <TextBlock x:Name="LblAvatarSub" Text="Transformation portrait en personnage Pixar 3D 100 % locale (OpenVINO Diffusion + LoRA Pixar 3D sur GPU Intel Arc)"
+                        <TextBlock x:Name="LblAvatarSub" Text="Transformation portrait en personnage Cartoon 3D 100 % locale (OpenVINO Diffusion + LoRA Cartoon 3D sur GPU Intel Arc)"
                                    FontSize="13" Margin="0,4,0,0"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                     </StackPanel>
@@ -32,7 +32,7 @@
                         <Border x:Name="BadgeModelContainer" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CopilotBlueBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,10,0" VerticalAlignment="Center" ToolTip="Modèle d'Intelligence Artificielle exécuté localement">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="🧠" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                <TextBlock x:Name="TxtModelBadge" Text="Modèle : LCM DreamShaper + LoRA Pixar 3D (GPU)" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CopilotCyanBrush}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="TxtModelBadge" Text="Modèle : LCM DreamShaper + LoRA Cartoon 3D (GPU)" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CopilotCyanBrush}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
                         <Button x:Name="BtnDocHelp" Style="{StaticResource ModernButtonStyle}"
@@ -100,12 +100,12 @@
                             <!-- Accelerator Selector (GPU Recommended ~0.9s vs CPU Comparison ~25s) -->
                             <StackPanel Grid.Column="8" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock x:Name="LblAvatarAcceleratorLabel" Text="ACCÉLÉRATEUR :" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                <RadioButton x:Name="RadDeviceGpu" GroupName="DevGrp" Content="🎮 GPU Intel Arc (~0.9 s)" IsChecked="True" Style="{StaticResource PillButtonStyle}" Margin="0,0,4,0" Checked="Device_Checked" ToolTip="Recommandé : exécution ultra-rapide du LoRA Pixar 3D sur GPU Intel Arc 140V (~0,9 s, 28× plus rapide que CPU)" />
+                                <RadioButton x:Name="RadDeviceGpu" GroupName="DevGrp" Content="🎮 GPU Intel Arc (~0.9 s)" IsChecked="True" Style="{StaticResource PillButtonStyle}" Margin="0,0,4,0" Checked="Device_Checked" ToolTip="Recommandé : exécution ultra-rapide du LoRA Cartoon 3D sur GPU Intel Arc 140V (~0,9 s, 28× plus rapide que CPU)" />
                                 <RadioButton x:Name="RadDeviceCpu" GroupName="DevGrp" Content="💻 CPU (~25 s)" Style="{StaticResource PillButtonStyle}" Checked="Device_Checked" ToolTip="Mode comparatif sur CPU hôte (~25 s par image)" />
                             </StackPanel>
                         </Grid>
 
-                        <!-- Row 2: Signature Pixar 3D Effect Badge, Subject Fidelity & Intensity Slider -->
+                        <!-- Row 2: Signature Cartoon 3D Effect Badge, Subject Fidelity & Intensity Slider -->
                         <Grid Grid.Row="2">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -115,11 +115,11 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
 
-                            <!-- Signature Pixar 3D Filter Pill -->
+                            <!-- Signature Cartoon 3D Filter Pill -->
                             <Border Grid.Column="0" Background="{DynamicResource SurfaceBgBrush}" BorderBrush="{DynamicResource CopilotBlueBrush}" BorderThickness="1" CornerRadius="14" Padding="12,5" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="🎬" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="LblPixarSignature" Text="Effet unique : Filtre Pixar 3D Haute Fidélité (LoRA)" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CopilotCyanBrush}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="LblCartoonSignature" Text="Effet unique : Filtre Cartoon 3D Haute Fidélité (LoRA)" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CopilotCyanBrush}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Border>
 
@@ -131,14 +131,14 @@
                                 <RadioButton x:Name="RadGenderFemale" GroupName="GenderGrp" Content="👩 Femme" Style="{StaticResource PillButtonStyle}" ToolTip="Préserve strictement les traits féminins, le regard et la chevelure" />
                             </StackPanel>
 
-                            <!-- Pixar 3D Intensity Slider (Strength 40% to 70%, default 55%) -->
+                            <!-- Cartoon 3D Intensity Slider (Strength 40% to 70%, default 55%) -->
                             <StackPanel Grid.Column="4" VerticalAlignment="Center" Width="230" HorizontalAlignment="Right">
                                 <Grid Margin="0,0,0,2">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" x:Name="LblAvatarIntensityLabel" Text="INTENSITÉ PIXAR 3D :" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="55% = Équilibre idéal entre ressemblance photo et style Pixar 3D prononcé" />
+                                    <TextBlock Grid.Column="0" x:Name="LblAvatarIntensityLabel" Text="INTENSITÉ CARTOON 3D :" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="55% = Équilibre idéal entre ressemblance photo et style Cartoon 3D prononcé" />
                                     <TextBlock Grid.Column="1" x:Name="LblStrengthVal" Text="55%" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource CopilotCyanBrush}" Margin="8,0,0,0" />
                                 </Grid>
                                 <Slider x:Name="SliderStrength" Minimum="0.40" Maximum="0.70" Value="0.55" SmallChange="0.05" LargeChange="0.05"
@@ -152,17 +152,17 @@
                             <Grid>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="✨" FontSize="14" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="LblBannerInfo" Text="Filtre Pixar 3D par Diffusion Latente + LoRA 3D • 100 % local, aucune photo envoyée dans le cloud" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource CopilotCyanBrush}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="LblBannerInfo" Text="Filtre Cartoon 3D par Diffusion Latente + LoRA 3D • 100 % local, aucune photo envoyée dans le cloud" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource CopilotCyanBrush}" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                     <Button x:Name="BtnVariation" Content="🎲 Autre variation"
-                                            ToolTip="Générer une nouvelle variation Pixar 3D (autre seed) en ~0,9 s"
+                                            ToolTip="Générer une nouvelle variation Cartoon 3D (autre seed) en ~0,9 s"
                                             Style="{StaticResource ModernButtonStyle}" Background="{DynamicResource SurfaceBgBrush}"
                                             Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"
                                             FontWeight="SemiBold" FontSize="12" Height="34" Padding="14,0" Margin="0,0,8,0"
                                             Click="BtnVariation_Click" />
-                                    <Button x:Name="BtnGenerateAvatar" Content="✨ Transformer en Pixar 3D (🎮 GPU Intel Arc)"
-                                            ToolTip="Lancer la transformation Pixar 3D locale sur GPU Intel Arc (~0,9 s)"
+                                    <Button x:Name="BtnGenerateAvatar" Content="✨ Transformer en Cartoon 3D (🎮 GPU Intel Arc)"
+                                            ToolTip="Lancer la transformation Cartoon 3D locale sur GPU Intel Arc (~0,9 s)"
                                             Style="{StaticResource ModernButtonStyle}" Background="{DynamicResource CopilotBlueBrush}"
                                             Foreground="White" FontWeight="Bold" FontSize="12.5" Height="34" Padding="18,0"
                                             Click="BtnGenerateAvatar_Click" />
@@ -213,10 +213,10 @@
                                                     Style="{StaticResource ModernButtonStyle}" Background="#1E293B" Foreground="White"
                                                     BorderBrush="#334155" BorderThickness="1" Height="32" Padding="12,0" Margin="0,0,8,0"
                                                     FontSize="11.5" FontWeight="SemiBold" Click="BtnWebcamSnap_Click" />
-                                            <Button x:Name="BtnWebcamSnapAndPixar" Content="✨ Capturer &amp; Pixar 3D"
+                                            <Button x:Name="BtnWebcamSnapAndCartoon" Content="✨ Capturer &amp; Cartoon 3D"
                                                     Style="{StaticResource ModernButtonStyle}" Background="{DynamicResource CopilotBlueBrush}" Foreground="White"
                                                     Height="32" Padding="14,0" Margin="0,0,8,0"
-                                                    FontSize="11.5" FontWeight="Bold" Click="BtnWebcamSnapAndPixar_Click" />
+                                                    FontSize="11.5" FontWeight="Bold" Click="BtnWebcamSnapAndCartoon_Click" />
                                             <Button x:Name="BtnWebcamCancel" Content="✕ Annuler"
                                                     Style="{StaticResource ModernButtonStyle}" Background="#334155" Foreground="#E2E8F0"
                                                     Height="32" Padding="10,0" FontSize="11.5" Click="BtnWebcamCancel_Click" />
@@ -229,7 +229,7 @@
                         </Grid>
                     </Border>
 
-                    <!-- Right Card: Generated Pixar 3D Avatar -->
+                    <!-- Right Card: Generated Cartoon 3D Avatar -->
                     <Border Grid.Column="2" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="16">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -240,7 +240,7 @@
 
                             <!-- Header: Title + Export Button -->
                             <Grid Grid.Row="0" Margin="0,0,0,10">
-                                <TextBlock x:Name="LblResultCardTitle" Text="🎬 AVATAR PIXAR 3D GÉNÉRÉ (GPU INTEL ARC)" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource CopilotCyanBrush}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="LblResultCardTitle" Text="🎬 AVATAR CARTOON 3D GÉNÉRÉ (GPU INTEL ARC)" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource CopilotCyanBrush}" VerticalAlignment="Center" />
                                 <Button x:Name="BtnSaveAvatar" Content="💾 Sauvegarder l'Image"
                                         Style="{StaticResource ModernButtonStyle}" Background="{DynamicResource SurfaceBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
                                         BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"
@@ -257,9 +257,9 @@
                                     <Border x:Name="OverlayGenerating" Background="#D90B1220" Visibility="Collapsed" CornerRadius="8">
                                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                             <ProgressBar x:Name="PrgGenerating" IsIndeterminate="True" Width="220" Height="6" Background="#1E293B" Foreground="{DynamicResource CopilotCyanBrush}" Margin="0,0,0,14" />
-                                            <TextBlock x:Name="LblGeneratingStatus" Text="Transformation Pixar 3D en cours sur GPU Intel Arc..."
+                                            <TextBlock x:Name="LblGeneratingStatus" Text="Transformation Cartoon 3D en cours sur GPU Intel Arc..."
                                                        FontSize="13" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" />
-                                            <TextBlock x:Name="LblGeneratingSub" Text="Diffusion LCM 6 étapes + LoRA Pixar 3D • ~0,9 s sur GPU"
+                                            <TextBlock x:Name="LblGeneratingSub" Text="Diffusion LCM 6 étapes + LoRA Cartoon 3D • ~0,9 s sur GPU"
                                                        FontSize="11" Foreground="#CBD5E1" HorizontalAlignment="Center" Margin="0,4,0,0" />
                                         </StackPanel>
                                     </Border>
@@ -267,8 +267,8 @@
                                     <!-- Empty Placeholder -->
                                     <StackPanel x:Name="PanelResultPlaceholder" HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <TextBlock Text="🎬" FontSize="36" HorizontalAlignment="Center" Margin="0,0,0,8" />
-                                        <TextBlock x:Name="LblPlaceholderTitle" Text="Cliquez sur « Transformer en Pixar 3D »" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" />
-                                        <TextBlock x:Name="LblPlaceholderSub" Text="Votre photo sera transformée en personnage de film d'animation Pixar 3D" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                        <TextBlock x:Name="LblPlaceholderTitle" Text="Cliquez sur « Transformer en Cartoon 3D »" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                                        <TextBlock x:Name="LblPlaceholderSub" Text="Votre photo sera transformée en personnage de film d'animation Cartoon 3D" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,4,0,0" />
                                     </StackPanel>
                                 </Grid>
                             </Border>
@@ -303,9 +303,9 @@
                         </Border>
 
                         <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                            <TextBlock x:Name="LblTechTitle" Text="POURQUOI LE GPU INTEL ARC EXCÈLE SUR LA CRÉATION VISUELLE PIXAR 3D :"
+                            <TextBlock x:Name="LblTechTitle" Text="POURQUOI LE GPU INTEL ARC EXCÈLE SUR LA CRÉATION VISUELLE CARTOON 3D :"
                                        FontSize="11" FontWeight="Bold" Foreground="{DynamicResource CopilotCyanBrush}" />
-                            <TextBlock x:Name="LblTechDesc" Text="La diffusion Image-to-Image avec adaptateur LoRA Pixar 3D mobilise intensivement le calcul matriciel graphique : l'iGPU Intel Arc 140V Xe2 génère un portrait Pixar 3D complet en ~0,9 seconde (contre ~25 s sur CPU, soit 28× plus rapide), tout en gardant vos portraits 100 % confinés sur ce PC sans aucun envoi cloud."
+                            <TextBlock x:Name="LblTechDesc" Text="La diffusion Image-to-Image avec adaptateur LoRA Cartoon 3D mobilise intensivement le calcul matriciel graphique : l'iGPU Intel Arc 140V Xe2 génère un portrait Cartoon 3D complet en ~0,9 seconde (contre ~25 s sur CPU, soit 28× plus rapide), tout en gardant vos portraits 100 % confinés sur ce PC sans aucun envoi cloud."
                                        FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" LineHeight="16" />
                         </StackPanel>
                     </Grid>

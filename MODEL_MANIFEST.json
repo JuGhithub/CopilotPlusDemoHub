@@ -287,9 +287,9 @@
       "sha256": "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6"
     },
     {
-      "id": "pixar-3d-lora-sd15",
-      "name": "Pixar 3D Rendering Style LoRA (SD 1.5 Safetensors)",
-      "purpose": "Adaptateur LoRA Pixar 3D haute qualité pour Studio Avatar (OpenVINO GPU ~0.87s / CPU)",
+      "id": "cartoon-3d-lora-sd15",
+      "name": "Cartoon 3D Rendering Style LoRA (SD 1.5 Safetensors)",
+      "purpose": "Adaptateur LoRA Cartoon 3D haute qualité pour Studio Avatar (OpenVINO GPU ~0.87s / CPU)",
       "format": "Safetensors (LoRA)",
       "precision": "FP16",
       "license": "OpenRAIL",
@@ -301,7 +301,7 @@
         "Arc GPU",
         "Host CPU"
       ],
-      "path": "models/loras/pixar_3d_sd15.safetensors",
+      "path": "models/loras/cartoon_3d_sd15.safetensors",
       "source_repository": "https://huggingface.co/imagepipeline/3D-rendering-style-LoRa-SD1.5",
       "sha256": "8a419d0aa649bf496a6182e34c67fcf45e85adeeadd26831d5537409f10db88a"
     }

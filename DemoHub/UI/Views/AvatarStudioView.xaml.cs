@@ -392,7 +392,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
                         else if (type == "captured")
                         {
                             string capturedPath = root.GetProperty("path").GetString() ?? "";
-                            bool triggerPixar = _autoGenerateAfterCapture;
+                            bool triggerCartoon = _autoGenerateAfterCapture;
                             Dispatcher.BeginInvoke(async () =>
                             {
                                 StopWebcam(restorePreviousImage: false);
@@ -400,7 +400,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
                                 {
                                     LoadSourceImage(capturedPath);
                                     if (RadGenderAuto != null) RadGenderAuto.IsChecked = true;
-                                    if (triggerPixar)
+                                    if (triggerCartoon)
                                     {
                                         _currentSeed = 42;
                                         await RunGenerationAsync(_currentSeed);
@@ -444,10 +444,10 @@ public partial class AvatarStudioView : UserControl, IDisposable
         });
     }
 
-    private void RequestWebcamCapture(bool autoRunPixar)
+    private void RequestWebcamCapture(bool autoRunCartoon)
     {
         if (!_isWebcamActive) return;
-        _autoGenerateAfterCapture = autoRunPixar;
+        _autoGenerateAfterCapture = autoRunCartoon;
         string outDir = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Images", "outputs");
         Directory.CreateDirectory(outDir);
         string capPath = System.IO.Path.Combine(outDir, $"webcam_portrait_{DateTime.Now:yyyyMMdd_HHmmss}.jpg");
@@ -471,12 +471,12 @@ public partial class AvatarStudioView : UserControl, IDisposable
 
     private void BtnWebcamSnap_Click(object sender, RoutedEventArgs e)
     {
-        RequestWebcamCapture(autoRunPixar: false);
+        RequestWebcamCapture(autoRunCartoon: false);
     }
 
-    private void BtnWebcamSnapAndPixar_Click(object sender, RoutedEventArgs e)
+    private void BtnWebcamSnapAndCartoon_Click(object sender, RoutedEventArgs e)
     {
-        RequestWebcamCapture(autoRunPixar: true);
+        RequestWebcamCapture(autoRunCartoon: true);
     }
 
     private void BtnWebcamCancel_Click(object sender, RoutedEventArgs e)
@@ -548,7 +548,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
             }
             else
             {
-                // GPU Intel Arc est le silicium recommandé pour la diffusion LoRA Pixar 3D (~0.87s)
+                // GPU Intel Arc est le silicium recommandé pour la diffusion LoRA Cartoon 3D (~0.87s)
                 if (RadDeviceGpu != null && RadDeviceGpu.IsChecked != true) RadDeviceGpu.IsChecked = true;
             }
             UpdateDeviceUi();
@@ -593,31 +593,31 @@ public partial class AvatarStudioView : UserControl, IDisposable
         if (dev == "CPU")
         {
             BtnGenerateAvatar.Content = isEn
-                ? "✨ Transform to Pixar 3D (💻 Host CPU)"
-                : "✨ Transformer en Pixar 3D (💻 CPU Hôte)";
+                ? "✨ Transform to Cartoon 3D (💻 Host CPU)"
+                : "✨ Transformer en Cartoon 3D (💻 CPU Hôte)";
             BtnGenerateAvatar.ToolTip = isEn
-                ? "Run Pixar 3D LoRA diffusion on Host CPU (~25s comparison mode)"
-                : "Lancer la diffusion LoRA Pixar 3D sur CPU hôte (~25 s, mode comparatif)";
+                ? "Run Cartoon 3D LoRA diffusion on Host CPU (~25s comparison mode)"
+                : "Lancer la diffusion LoRA Cartoon 3D sur CPU hôte (~25 s, mode comparatif)";
             if (LblResultCardTitle != null)
             {
                 LblResultCardTitle.Text = isEn
-                    ? "🎬 GENERATED PIXAR 3D AVATAR (HOST CPU)"
-                    : "🎬 AVATAR PIXAR 3D GÉNÉRÉ (CPU HÔTE)";
+                    ? "🎬 GENERATED CARTOON 3D AVATAR (HOST CPU)"
+                    : "🎬 AVATAR CARTOON 3D GÉNÉRÉ (CPU HÔTE)";
             }
         }
         else
         {
             BtnGenerateAvatar.Content = isEn
-                ? $"✨ Transform to Pixar 3D (🎮 {SiliconDetector.GpuName})"
-                : $"✨ Transformer en Pixar 3D (🎮 {SiliconDetector.GpuName})";
+                ? $"✨ Transform to Cartoon 3D (🎮 {SiliconDetector.GpuName})"
+                : $"✨ Transformer en Cartoon 3D (🎮 {SiliconDetector.GpuName})";
             BtnGenerateAvatar.ToolTip = isEn
-                ? $"Run ultra-fast Pixar 3D LoRA diffusion on {SiliconDetector.GpuName} (~0.9s)"
-                : $"Lancer la diffusion LoRA Pixar 3D ultra-rapide sur {SiliconDetector.GpuName} (~0,9 s)";
+                ? $"Run ultra-fast Cartoon 3D LoRA diffusion on {SiliconDetector.GpuName} (~0.9s)"
+                : $"Lancer la diffusion LoRA Cartoon 3D ultra-rapide sur {SiliconDetector.GpuName} (~0,9 s)";
             if (LblResultCardTitle != null)
             {
                 LblResultCardTitle.Text = isEn
-                    ? $"🎬 GENERATED PIXAR 3D AVATAR ({SiliconDetector.GpuName.ToUpperInvariant()})"
-                    : $"🎬 AVATAR PIXAR 3D GÉNÉRÉ ({SiliconDetector.GpuName.ToUpperInvariant()})";
+                    ? $"🎬 GENERATED CARTOON 3D AVATAR ({SiliconDetector.GpuName.ToUpperInvariant()})"
+                    : $"🎬 AVATAR CARTOON 3D GÉNÉRÉ ({SiliconDetector.GpuName.ToUpperInvariant()})";
             }
         }
     }
@@ -633,7 +633,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
     {
         if (_isWebcamActive)
         {
-            RequestWebcamCapture(autoRunPixar: true);
+            RequestWebcamCapture(autoRunCartoon: true);
             return;
         }
         _currentSeed = 42;
@@ -662,7 +662,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
 
         string outDir = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Images", "outputs");
         Directory.CreateDirectory(outDir);
-        string outPath = System.IO.Path.Combine(outDir, $"pixar3d_{DateTime.Now:yyyyMMdd_HHmmss}_{device}_{gender}_s{seed}.jpg");
+        string outPath = System.IO.Path.Combine(outDir, $"cartoon3d_{DateTime.Now:yyyyMMdd_HHmmss}_{device}_{gender}_s{seed}.jpg");
 
         // UI State: In-Progress
         BtnGenerateAvatar.IsEnabled = false;
@@ -746,7 +746,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
                 var psi = new ProcessStartInfo
                 {
                     FileName = PythonPathHelper.GetPythonExe(),
-                    Arguments = $"\"{scriptPath}\" --image \"{_currentSourcePath}\" --output \"{outPath}\" --style pixar --gender {gender} --strength {strength.ToString("F2", CultureInfo.InvariantCulture)} --steps 6 --guidance 1.8 --seed {seed} --device {device}",
+                    Arguments = $"\"{scriptPath}\" --image \"{_currentSourcePath}\" --output \"{outPath}\" --style cartoon --gender {gender} --strength {strength.ToString("F2", CultureInfo.InvariantCulture)} --steps 6 --guidance 1.8 --seed {seed} --device {device}",
                     WorkingDirectory = workingDir,
                     UseShellExecute = false,
                     RedirectStandardOutput = true,
@@ -864,7 +864,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
                 LblResultStatus.Text = string.Format(_localizer.Get("Avatar_StatusSuccess"), sec, targetName);
 
                 _ = EnterpriseTelemetryService.Instance.RecordInferenceAsync(
-                    demoName: "Avatar Studio Pixar 3D",
+                    demoName: "Avatar Studio Cartoon 3D",
                     requestedSilicon: device,
                     effectiveSilicon: completedDevice,
                     siliconDeviceName: targetName,
@@ -891,7 +891,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
         var sfd = new SaveFileDialog
         {
             Title = _localizer.Get("Avatar_SaveDialogTitle"),
-            FileName = $"avatar_pixar3d_{DateTime.Now:yyyyMMdd_HHmmss}.jpg",
+            FileName = $"avatar_cartoon3d_{DateTime.Now:yyyyMMdd_HHmmss}.jpg",
             Filter = "Image JPEG (*.jpg)|*.jpg|Image PNG (*.png)|*.png"
         };
 
@@ -920,13 +920,13 @@ public partial class AvatarStudioView : UserControl, IDisposable
         if (TxtModelBadge != null)
         {
             TxtModelBadge.Text = isEn
-                ? "Model: LCM DreamShaper + Pixar 3D LoRA (GPU)"
-                : "Modèle : LCM DreamShaper + LoRA Pixar 3D (GPU)";
+                ? "Model: LCM DreamShaper + Cartoon 3D LoRA (GPU)"
+                : "Modèle : LCM DreamShaper + LoRA Cartoon 3D (GPU)";
             if (BadgeModelContainer != null)
             {
                 BadgeModelContainer.ToolTip = isEn
-                    ? "Local Image-to-Image Latent Consistency diffusion with Pixar 3D LoRA adapter accelerated on Intel Arc GPU (~0.9s)."
-                    : "Diffusion Image-to-Image locale LCM avec adaptateur LoRA Pixar 3D accéléré sur GPU Intel Arc (~0,9 s).";
+                    ? "Local Image-to-Image Latent Consistency diffusion with Cartoon 3D LoRA adapter accelerated on Intel Arc GPU (~0.9s)."
+                    : "Diffusion Image-to-Image locale LCM avec adaptateur LoRA Cartoon 3D accéléré sur GPU Intel Arc (~0,9 s).";
             }
         }
 
@@ -944,24 +944,24 @@ public partial class AvatarStudioView : UserControl, IDisposable
         LblTechTitle.Text = _localizer.Get("Avatar_TechTitle");
         LblTechDesc.Text = _localizer.Get("Avatar_TechDesc");
 
-        if (LblPixarSignature != null)
+        if (LblCartoonSignature != null)
         {
-            LblPixarSignature.Text = isEn
-                ? "Signature effect: High-Fidelity Pixar 3D Filter (LoRA)"
-                : "Effet unique : Filtre Pixar 3D Haute Fidélité (LoRA)";
+            LblCartoonSignature.Text = isEn
+                ? "Signature effect: High-Fidelity Cartoon 3D Filter (LoRA)"
+                : "Effet unique : Filtre Cartoon 3D Haute Fidélité (LoRA)";
         }
         if (LblBannerInfo != null)
         {
             LblBannerInfo.Text = isEn
-                ? "Local Pixar 3D Filter via Latent Diffusion + 3D LoRA • 100% on-device, zero cloud upload"
-                : "Filtre Pixar 3D par Diffusion Latente + LoRA 3D • 100 % local, aucune photo envoyée dans le cloud";
+                ? "Local Cartoon 3D Filter via Latent Diffusion + 3D LoRA • 100% on-device, zero cloud upload"
+                : "Filtre Cartoon 3D par Diffusion Latente + LoRA 3D • 100 % local, aucune photo envoyée dans le cloud";
         }
         if (BtnVariation != null)
         {
             BtnVariation.Content = isEn ? "🎲 New Variation" : "🎲 Autre variation";
             BtnVariation.ToolTip = isEn
-                ? "Generate a fresh Pixar 3D variation (new seed) in ~0.9s"
-                : "Générer une nouvelle variation Pixar 3D (autre seed) en ~0,9 s";
+                ? "Generate a fresh Cartoon 3D variation (new seed) in ~0.9s"
+                : "Générer une nouvelle variation Cartoon 3D (autre seed) en ~0,9 s";
         }
         if (RadDeviceGpu != null)
         {
@@ -1006,10 +1006,10 @@ public partial class AvatarStudioView : UserControl, IDisposable
         }
         if (LblAvatarIntensityLabel != null)
         {
-            LblAvatarIntensityLabel.Text = isEn ? "PIXAR 3D INTENSITY :" : "INTENSITÉ PIXAR 3D :";
+            LblAvatarIntensityLabel.Text = isEn ? "CARTOON 3D INTENSITY :" : "INTENSITÉ CARTOON 3D :";
             LblAvatarIntensityLabel.ToolTip = isEn
-                ? "55% = Ideal balance between photo likeness and authentic Pixar 3D look"
-                : "55% = Équilibre idéal entre ressemblance photo et style Pixar 3D prononcé";
+                ? "55% = Ideal balance between photo likeness and authentic Cartoon 3D look"
+                : "55% = Équilibre idéal entre ressemblance photo et style Cartoon 3D prononcé";
         }
         if (TxtDocHelp != null) TxtDocHelp.Text = "Guide & Doc";
         if (BtnDocHelp != null) BtnDocHelp.ToolTip = isEn
@@ -1017,7 +1017,7 @@ public partial class AvatarStudioView : UserControl, IDisposable
             : "Guide de démonstration, pitch & architecture (FR / EN)";
         if (TxtWebcamLive != null) TxtWebcamLive.Text = isEn ? "● LIVE WEBCAM" : "● WEBCAM EN DIRECT";
         if (BtnWebcamSnap != null) BtnWebcamSnap.Content = isEn ? "📸 Capture" : "📸 Capturer";
-        if (BtnWebcamSnapAndPixar != null) BtnWebcamSnapAndPixar.Content = isEn ? "✨ Capture & Pixar 3D" : "✨ Capturer & Pixar 3D";
+        if (BtnWebcamSnapAndCartoon != null) BtnWebcamSnapAndCartoon.Content = isEn ? "✨ Capture & Cartoon 3D" : "✨ Capturer & Cartoon 3D";
         if (BtnWebcamCancel != null) BtnWebcamCancel.Content = isEn ? "✕ Cancel" : "✕ Annuler";
         if (_isWebcamActive && BtnWebcam != null) BtnWebcam.Content = isEn ? "⏹ Stop Camera" : "⏹ Arrêter Caméra";
 
